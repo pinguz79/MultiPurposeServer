@@ -11,6 +11,7 @@ namespace Skating.Desktop.Registry
         private readonly RegistryKind _kind;
         private RegistryRow? _editingRow;
         private readonly Func<string, bool> _confirmDelete;
+        private readonly Func<AthleteDeletionPreview, bool> _confirmAthleteDeletion;
 
         private bool HasUnsavedChanges => _editingRow is null
             ? nameTextBox.Text.Length > 0 || lastNameTextBox.Text.Length > 0 || proCheckBox.Checked || absentCheckBox.Checked
@@ -21,6 +22,7 @@ namespace Skating.Desktop.Registry
             _store = store;
             _kind = kind;
             _confirmDelete = confirmDelete ?? (message => MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
+            _confirmAthleteDeletion = confirmDelete is null ? ConfirmAthleteDeletion : preview => confirmDelete(AthleteDeletionDialog.Describe(preview));
             InitializeComponent();
             Text = kind switch
             {
@@ -250,6 +252,12 @@ namespace Skating.Desktop.Registry
                 return;
             }
 
+            if (_kind == RegistryKind.Athlete)
+            {
+                DeleteAthlete(row.Id);
+                return;
+            }
+
             var message = _kind == RegistryKind.Criterion ? $"Eliminare il criterio «{row.Name}» da tutte le gare?"
                 : $"Eliminare «{row.Name} {row.Detail}".TrimEnd() + "»? L'operazione è consentita solo se la voce non è utilizzata da coreografie.";
             if (!_confirmDelete(message))
@@ -264,14 +272,37 @@ namespace Skating.Desktop.Registry
                     case RegistryKind.School:
                         _store.DeleteSchool(row.Id);
                         break;
-                    case RegistryKind.Athlete:
-                        _store.DeleteAthlete(row.Id);
-                        break;
                     default:
                         _store.DeleteCriterion(row.Id);
                         break;
                 }
                 RefreshRows();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DbException or InvalidOperationException or ArgumentException)
+            {
+                MessageBox.Show(this, $"Eliminazione non completata.\r\n\r\n{exception.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private bool ConfirmAthleteDeletion(AthleteDeletionPreview preview)
+        {
+            using var dialog = new AthleteDeletionDialog(preview);
+            return dialog.ShowDialog(this) == DialogResult.OK;
+        }
+
+        private void DeleteAthlete(Guid id)
+        {
+            try
+            {
+                var preview = _store.PreviewAthleteDeletion(id);
+                if (!_confirmAthleteDeletion(preview))
+                {
+                    return;
+                }
+
+                var backup = _store.DeleteAthleteWithChoreographies(preview);
+                RefreshRows();
+                statusLabel.Text = $"Atleta eliminato. Backup: {backup}";
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DbException or InvalidOperationException or ArgumentException)
             {

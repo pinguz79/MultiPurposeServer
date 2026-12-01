@@ -48,6 +48,12 @@ namespace Skating.Core
         /// <summary>Elimina un atleta solo se non è componente di alcuna coreografia.</summary>
         void DeleteAthlete(Guid id);
 
+        /// <summary>Mostra gli effetti della cancellazione guidata, consentita solo prima dell'avvio.</summary>
+        AthleteDeletionPreview PreviewAthleteDeletion(Guid id);
+
+        /// <summary>Verifica lo snapshot, crea un backup e applica tutti gli effetti atomicamente. Restituisce il percorso del backup.</summary>
+        string DeleteAthleteWithChoreographies(AthleteDeletionPreview preview);
+
         /// <summary>Elenca le discipline della manifestazione per nome.</summary>
         IReadOnlyList<Discipline> GetDisciplines();
 

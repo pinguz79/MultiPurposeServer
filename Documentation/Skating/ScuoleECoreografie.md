@@ -61,13 +61,41 @@ con un solo componente e un duplicato esatto: nessuna scrittura deve essere effe
 
 Gare derivate e giurie sono ora disponibili nel blocco [Gare e giurie](GareEGiurie.md).
 Dal 17 novembre 2026 è disponibile **Elimina** nelle anagrafiche scuole/atleti e nelle
-coreografie, con conferma esplicita. Scuole e atleti utilizzati da coreografie non possono
-essere eliminati; nel modello corrente il legame scuola/atleta passa dalle iscrizioni,
+coreografie, con conferma esplicita. Le scuole utilizzate da coreografie non possono
+essere eliminate; nel modello corrente il legame scuola/atleta passa dalle iscrizioni,
 non esiste un'associazione diretta. Nessuna cancellazione a cascata di altre anagrafiche.
 Le coreografie si eliminano solo prima dell'avvio della manifestazione: si rimuovono
 iscrizione e appartenenza alla scaletta, conservando tutti gli atleti. L'ordine viene
 ricompattato, il blocco interessato richiede nuova conferma e quelli vuoti vengono rimossi.
 Una gara rimasta vuota libera giuria locale e colore. Dopo l'avvio usare gli esiti reversibili
-Non presentata/Squalificata. Non disponibili backup operativi, notifiche o gestione completa
+Non presentata/Squalificata. Non disponibili ripristino guidato dei backup, notifiche o gestione completa
 delle partecipazioni per scuola. Solo dati dimostrativi; verifica visiva e di usabilità
 con l'operatore ancora necessaria.
+
+## Eliminazione guidata degli atleti
+
+Prima dell'avvio della manifestazione, Elimina nell'anagrafica atleti mostra un riepilogo
+scorrevole delle coreografie coinvolte, con scuola e combinazione disciplina/categoria/livello:
+
+- assolo: eliminazione della coreografia;
+- duo: trasformazione in assolo;
+- gruppo di tre: trasformazione in duo;
+- gruppo più numeroso: rimozione del componente, mantenendo il gruppo.
+
+Disciplina, categoria, livello e gli altri atleti non cambiano. I blocchi interessati
+richiedono riconferma; le iscrizioni eliminate vengono rimosse dalla scaletta, ricompattando
+l'ordine senza rinumerare i numeri identificativi delle altre esibizioni.
+Le gare rimaste vuote liberano giuria locale e colore.
+
+Annulla non scrive nulla. Confermando, il sistema ricontrolla lo snapshot approvato e lo
+stato della manifestazione, crea un backup SQLite consistente accanto all'archivio
+(`.before-athlete-delete-<atleta>-<identificativo>.bak`) e applica tutto in una transazione.
+Se backup o modifica falliscono, i dati originali restano invariati. Un eventuale backup
+già completato viene conservato anche dopo un errore successivo. Il percorso è mostrato
+dopo la cancellazione; per recuperarlo occorre lavorare su una copia del backup come archivio
+`.skating`, senza sovrascrivere l'originale. Non viene introdotto il catalogo generale dei backup.
+
+Uno snapshot superato richiede una nuova anteprima. Le modifiche che creerebbero coreografie
+duplicate vengono respinte atomicamente. Dopo l'avvio, anche la cancellazione guidata di un
+atleta non iscritto è bloccata. La funzione è indipendente da AdvancedDataGridView e non
+richiede migrazioni dell'archivio.

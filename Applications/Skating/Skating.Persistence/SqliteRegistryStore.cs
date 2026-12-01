@@ -69,6 +69,12 @@ namespace Skating.Persistence
         /// <inheritdoc />
         public void DeleteAthlete(Guid id) => DeleteUnused("Athlete", "ChoreographyAthlete", "AthleteId", id);
 
+        /// <inheritdoc />
+        public AthleteDeletionPreview PreviewAthleteDeletion(Guid id) => new SqliteAthleteDeletionStore(databasePath).Preview(id);
+
+        /// <inheritdoc />
+        public string DeleteAthleteWithChoreographies(AthleteDeletionPreview preview) => new SqliteAthleteDeletionStore(databasePath).Delete(preview);
+
         private void DeleteUnused(string table, string references, string column, Guid id)
         {
             using var session = new PerformanceSession(_database);
