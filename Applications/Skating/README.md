@@ -160,9 +160,9 @@ La voce **Classifiche → Vincitori per disciplina / categoria...** aggrega i vi
 Il criterio si modifica da **Configurazione → Premi della manifestazione...**, senza riavvio,
 anche dopo l'avvio; convalide intermedie e assoluta Open eventualmente presenti richiedono
 consenso alla revoca. Voti, gare e percorso PRO restano invariati.
-**Configurazione → Impostazioni applicazione...** modifica invece il solo valore iniziale
-dei nuovi archivi (`IntermediateAwardAggregation` nel JSON, letto all'avvio). Gli archivi
-esistenti usano la propria scelta senza conflitti. Dettagli in
+La vecchia voce **Impostazioni applicazione...** è stata rimossa: usare **Premi della manifestazione...**.
+`IntermediateAwardAggregation` nel JSON resta supportato come valore iniziale dei nuovi archivi,
+letto all'avvio. Gli archivi esistenti usano la propria scelta senza conflitti. Dettagli in
 [Premi intermedi](../../Documentation/Skating/PremiIntermedi.md).
 
 La voce **Classifiche → Vincitori assoluti Open / Pro** offre percorsi separati non PRO (vincitori dei premi intermedi) e PRO

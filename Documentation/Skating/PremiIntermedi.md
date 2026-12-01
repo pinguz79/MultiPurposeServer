@@ -16,11 +16,11 @@ Valori ammessi: `Discipline` (per disciplina) oppure `Category` (per categoria, 
 alle discipline). Il file distribuito contiene `null`: nessun regolamento viene scelto al
 posto dell'organizzatore. Questo parametro è solo il valore iniziale dei nuovi archivi.
 Con `null`, file mancante o non valido il criterio si sceglie direttamente nella manifestazione.
-Il menu **Configurazione → Impostazioni applicazione...** modifica questo JSON, conservando
-eventuali altri campi. Mostra la scelta salvata, il criterio attivo e l'avviso di riavvio.
-**Salva** sostituisce atomicamente il file solo dopo aver scritto la nuova versione;
-un errore mantiene la finestra aperta e non sostituisce il file precedente. **Annulla** non scrive.
-Il file mancante può essere creato; un JSON illeggibile viene segnalato senza sovrascriverlo.
+Dal 1 dicembre 2026 la voce **Impostazioni applicazione...** e la relativa dialog sono rimosse:
+duplicavano la configurazione dei premi, distinguendo inutilmente il default dalla scelta dell'archivio.
+L'unico punto di configurazione nella UI è **Premi della manifestazione...**.
+Il JSON rimane supportato come default dei nuovi archivi per compatibilità con i pacchetti distribuiti;
+non modifica gli archivi esistenti. Un JSON illeggibile viene segnalato senza sovrascriverlo.
 Un aggiornamento del programma non deve sovrascrivere una configurazione personalizzata:
 estrarre la nuova versione in una cartella distinta e reimpostare il criterio.
 

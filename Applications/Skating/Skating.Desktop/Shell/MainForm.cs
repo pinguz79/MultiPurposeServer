@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Text.Json;
 
 using Skating.Core;
 using Skating.Desktop.Choreographies;
@@ -34,7 +33,6 @@ namespace Skating.Desktop.Shell
         private readonly Func<string, IAbsoluteAwardStore>? _absoluteFactory;
         private IAbsoluteAwardStore? _absoluteStore;
         private readonly ToolStripMenuItem _absoluteMenu = new("Assolute") { Enabled = false };
-        private readonly string _settingsPath;
         private OperatingMode _operatingMode;
         private readonly ToolStripMenuItem _registryModeMenu = new("Anagrafica");
         private readonly ToolStripMenuItem _competitionModeMenu = new("Gara");
@@ -46,7 +44,7 @@ namespace Skating.Desktop.Shell
             RecentManifestationStore recentStore, Func<string, IPerformanceStore> performanceFactory,
             ScorePreferencesStore scorePreferences,
             Func<string, IIntermediateAwardStore>? awardFactory = null, AwardAggregation? aggregation = null,
-            Func<string, IAbsoluteAwardStore>? absoluteFactory = null, string? settingsPath = null)
+            Func<string, IAbsoluteAwardStore>? absoluteFactory = null)
         {
             _storeFactory = storeFactory;
             _registryFactory = registryFactory;
@@ -58,7 +56,6 @@ namespace Skating.Desktop.Shell
             _awardFactory = awardFactory;
             _aggregation = aggregation;
             _absoluteFactory = absoluteFactory;
-            _settingsPath = settingsPath ?? Path.Combine(AppContext.BaseDirectory, "skating-settings.json");
             InitializeComponent();
             var modeMenu = new ToolStripMenuItem("Modalità");
             modeMenu.DropDownItems.AddRange([_registryModeMenu, _competitionModeMenu]);
@@ -75,7 +72,6 @@ namespace Skating.Desktop.Shell
             _absoluteMenu.DropDownItems.Add("Assoluta Open...", null, (_, _) => OpenAwards(AbsoluteAwardKind.NonPro));
             _absoluteMenu.DropDownItems.Add("Assoluta PRO...", null, (_, _) => OpenAwards(AbsoluteAwardKind.Pro));
             var configurationMenu = new ToolStripMenuItem("Configurazione");
-            configurationMenu.DropDownItems.Add("Impostazioni applicazione...", null, (_, _) => OpenSettings());
             configurationMenu.DropDownItems.Add("Premi della manifestazione...", null, (_, _) => OpenAwardSettings());
             configurationMenu.DropDownItems.Add("Colori e legenda delle gare...", null, (_, _) => OpenRaceColors());
             menuStrip.Items.Add(configurationMenu);
@@ -92,19 +88,6 @@ namespace Skating.Desktop.Shell
             _rankingsMenu.Visible = mode == OperatingMode.Competition;
             menuStrip.BackColor = OperatingModeAppearance.Background(mode);
             OperatingModeAppearance.Apply(this, mode);
-        }
-
-        private void OpenSettings()
-        {
-            try
-            {
-                using var dialog = new ApplicationSettingsDialog(_settingsPath, _aggregation);
-                dialog.ShowDialog(this);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-            {
-                MessageBox.Show(this, $"Impossibile leggere le impostazioni: {exception.Message}", "Configurazione", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
         }
 
         private void OpenRaceColors()

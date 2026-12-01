@@ -4,6 +4,9 @@ using FluentAssertions;
 
 using Skating.Core;
 using Skating.Desktop.Configuration;
+using Skating.Desktop.Manifestations;
+using Skating.Desktop.Shell;
+using Skating.Persistence;
 
 namespace Skating.Desktop.Tests
 {
@@ -87,65 +90,28 @@ namespace Skating.Desktop.Tests
         }
 
         [Fact]
-        public Task Save_WhenDialogEdited_ShowsRestartNoticeAndPersistsSelection() => WinFormsTest.Run(() =>
+        public Task ConfigurationMenu_ContainsOnlyManifestationSettings() => WinFormsTest.Run(() =>
         {
             // Arrange
-            var directory = Directory.CreateTempSubdirectory("skating-settings-ui-");
-            var path = Path.Combine(directory.FullName, "settings.json");
+            var directory = Directory.CreateTempSubdirectory("skating-settings-menu-");
             try
             {
-                new AwardOptions(AwardAggregation.Discipline).Save(path);
-                List<string> alerts = [];
-                using var dialog = new ApplicationSettingsDialog(path, AwardAggregation.Discipline, alerts.Add);
-                dialog.ShowInTaskbar = false;
-                dialog.Opacity = 0;
-                dialog.StartPosition = FormStartPosition.Manual;
-                dialog.Location = new Point(-30000, -30000);
-                dialog.Show();
-                var layout = dialog.Controls.OfType<FlowLayoutPanel>().Single();
-                layout.Controls.OfType<ComboBox>().Single().SelectedIndex = 2;
-                var save = layout.Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>().Single(button => button.Text == "Salva");
-                using var bitmap = new Bitmap(dialog.Width, dialog.Height);
-                dialog.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
-                var preview = Environment.GetEnvironmentVariable("SKATING_PREVIEW_DIRECTORY");
-                if (!string.IsNullOrWhiteSpace(preview))
-                {
-                    Directory.CreateDirectory(preview);
-                    bitmap.Save(Path.Combine(preview, "impostazioni.png"));
-                }
+                using var form = new MainForm(
+                    path => new SqliteManifestationStore(path),
+                    path => new SqliteRegistryStore(path),
+                    path => new SqliteChoreographyStore(path),
+                    path => new SqliteRaceStore(path),
+                    new RecentManifestationStore(Path.Combine(directory.FullName, "recent.json")),
+                    path => new SqlitePerformanceStore(path),
+                    new ScorePreferencesStore(Path.Combine(directory.FullName, "scores.json")));
 
                 // Act
-                save.PerformClick();
+                var configuration = form.Controls.OfType<MenuStrip>().Single().Items
+                    .OfType<ToolStripMenuItem>().Single(item => item.Text == "Configurazione");
 
                 // Assert
-                dialog.DialogResult.Should().Be(DialogResult.OK);
-                alerts.Should().ContainSingle().Which.Should().Contain("Riavviare");
-                AwardOptions.Load(path).IntermediateAwardAggregation.Should().Be(AwardAggregation.Category);
-            }
-            finally
-            {
-                directory.Delete(true);
-            }
-        });
-
-        [Fact]
-        public Task ApplicationSettingsDialog_WhenCancelled_DoesNotWrite() => WinFormsTest.Run(() =>
-        {
-            // Arrange
-            var directory = Directory.CreateTempSubdirectory("skating-settings-ui-");
-            var path = Path.Combine(directory.FullName, "settings.json");
-            try
-            {
-                new AwardOptions(AwardAggregation.Discipline).Save(path);
-                var original = File.ReadAllText(path);
-                using var dialog = new ApplicationSettingsDialog(path, AwardAggregation.Discipline);
-                dialog.Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<ComboBox>().Single().SelectedIndex = 2;
-
-                // Act
-                dialog.Close();
-
-                // Assert
-                File.ReadAllText(path).Should().Be(original);
+                configuration.DropDownItems.OfType<ToolStripMenuItem>().Select(item => item.Text)
+                    .Should().Equal("Premi della manifestazione...", "Colori e legenda delle gare...");
             }
             finally
             {
