@@ -17,6 +17,7 @@ Quarto blocco: [Classifica della singola gara](Classifiche.md).
 Quinto blocco: [Premi intermedi](PremiIntermedi.md).
 Sesto blocco: [Premi assoluti](PremiAssoluti.md).
 Consegna del prototipo: [Publish e pacchetto cliente](DistribuzioneCliente.md).
+Prova separata sul branch dedicato: [AdvancedDataGridView](AdvancedDataGridView-Spike.md).
 
 ## Ordine di lettura e precedenza
 

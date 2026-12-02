@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Data;
 using System.Data.Common;
 
 using Skating.Core;
@@ -14,6 +16,10 @@ namespace Skating.Desktop.Choreographies
         private readonly OperatingMode _mode;
         private readonly Action<Guid>? _openScores;
         private readonly Func<string, bool> _confirmDelete;
+        private readonly DataTable _table = new("Choreographies");
+        private string _summary = string.Empty;
+
+        private Guid? SelectedId => entriesGrid.CurrentRow?.DataBoundItem is DataRowView row ? row.Row.Field<Guid>(nameof(ChoreographyRow.Id)) : null;
 
         public ChoreographyForm(IRegistryStore registry, IChoreographyStore store,
             OperatingMode mode = OperatingMode.Registry, Action<Guid>? openScores = null,
@@ -27,6 +33,19 @@ namespace Skating.Desktop.Choreographies
             InitializeComponent();
             Controls.Add(_search);
             _search.FilterChanged += (_, _) => RefreshRows();
+            components ??= new Container();
+            components.Add(_table);
+            _table.Columns.Add(nameof(ChoreographyRow.Id), typeof(Guid));
+            foreach (DataGridViewColumn column in entriesGrid.Columns)
+            {
+                _table.Columns.Add(column.DataPropertyName, typeof(string));
+            }
+
+            entriesGrid.DataSource = _table.DefaultView;
+            entriesGrid.SetDoubleBuffered();
+            // La durata visualizzata m:ss non deve essere ordinata come testo.
+            entriesGrid.DisableFilterAndSort(durationColumn);
+            entriesGrid.DataBindingComplete += EntriesGridDataBindingComplete;
             OperatingModeAppearance.Apply(this, mode);
             newButton.Visible = mode == OperatingMode.Registry;
             deleteButton.Visible = mode == OperatingMode.Registry;
@@ -37,11 +56,15 @@ namespace Skating.Desktop.Choreographies
 
         private void RefreshButtonClick(object? sender, EventArgs e) => RefreshRows();
 
+        private void ResetViewButtonClick(object? sender, EventArgs e) => entriesGrid.CleanFilterAndSort();
+
+        private void EntriesGridDataBindingComplete(object? sender, DataGridViewBindingCompleteEventArgs e) => summaryLabel.Text = $"{entriesGrid.Rows.Count} visibili / {_summary}";
+
         private void RefreshRows()
         {
             try
             {
-                var selectedId = (entriesGrid.CurrentRow?.DataBoundItem as ChoreographyRow)?.Id;
+                var selectedId = SelectedId;
                 _entries = _store.GetChoreographies();
                 _search.SetSchools(_registry.GetSchools());
                 var schools = _registry.GetSchools().ToDictionary(entry => entry.Id, entry => entry.Name);
@@ -53,10 +76,23 @@ namespace Skating.Desktop.Choreographies
                     categories[entry.CategoryId], levels[entry.LevelId], CompositionName(entry.Composition), $"{entry.DurationSeconds / 60}:{entry.DurationSeconds % 60:00}",
                     string.Join(", ", entry.AthleteIds.Select(id => athletes[id]))))];
                 rows = FilterRows(rows);
-                entriesGrid.DataSource = rows;
+                _table.BeginLoadData();
+                try
+                {
+                    _table.Clear();
+                    foreach (var entry in rows)
+                    {
+                        _table.Rows.Add(entry.Id, entry.Name, entry.School, entry.Discipline, entry.Category, entry.Level, entry.Composition, entry.Duration, entry.Athletes);
+                    }
+                }
+                finally
+                {
+                    _table.EndLoadData();
+                }
+
                 foreach (DataGridViewRow row in entriesGrid.Rows)
                 {
-                    if (row.DataBoundItem is ChoreographyRow entry && entry.Id == selectedId)
+                    if (row.DataBoundItem is DataRowView entry && entry.Row.Field<Guid>(nameof(ChoreographyRow.Id)) == selectedId)
                     {
                         entriesGrid.CurrentCell = row.Cells[0];
                         break;
@@ -66,7 +102,8 @@ namespace Skating.Desktop.Choreographies
                 var participants = _entries.SelectMany(entry => entry.AthleteIds).Distinct().Count();
                 var multipleSchools = _entries.SelectMany(entry => entry.AthleteIds.Select(id => (Athlete: id, School: entry.SchoolId)))
                     .GroupBy(entry => entry.Athlete).Count(group => group.Select(entry => entry.School).Distinct().Count() > 1);
-                summaryLabel.Text = $"{rows.Count} visibili / {_entries.Count} coreografie — {participants} atleti partecipanti distinti / {athletes.Count} in anagrafica — {multipleSchools} atleti rappresentano più scuole";
+                _summary = $"{_entries.Count} coreografie — {participants} atleti partecipanti distinti / {athletes.Count} in anagrafica — {multipleSchools} atleti rappresentano più scuole";
+                summaryLabel.Text = $"{entriesGrid.Rows.Count} visibili / {_summary}";
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DbException or InvalidOperationException or ArgumentException)
             {
@@ -92,19 +129,20 @@ namespace Skating.Desktop.Choreographies
 
         private void DeleteButtonClick(object? sender, EventArgs e)
         {
-            if (entriesGrid.CurrentRow?.DataBoundItem is not ChoreographyRow row)
+            if (SelectedId is not Guid id)
             {
                 return;
             }
 
-            if (!_confirmDelete($"Eliminare la coreografia «{row.Name}» e rimuoverla dalla scaletta? Gli atleti saranno conservati. L'eventuale blocco interessato dovrà essere riconfermato."))
+            var entry = _entries.Single(entry => entry.Id == id);
+            if (!_confirmDelete($"Eliminare la coreografia «{entry.Name}» e rimuoverla dalla scaletta? Gli atleti saranno conservati. L'eventuale blocco interessato dovrà essere riconfermato."))
             {
                 return;
             }
 
             try
             {
-                _store.DeleteChoreography(row.Id);
+                _store.DeleteChoreography(id);
                 RefreshRows();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DbException or InvalidOperationException or ArgumentException)
@@ -115,17 +153,17 @@ namespace Skating.Desktop.Choreographies
 
         private void EditButtonClick(object? sender, EventArgs e)
         {
-            if (entriesGrid.CurrentRow?.DataBoundItem is ChoreographyRow row)
+            if (SelectedId is Guid id)
             {
                 if (_mode == OperatingMode.Registry)
                 {
-                    Edit(_entries.Single(entry => entry.Id == row.Id));
+                    Edit(_entries.Single(entry => entry.Id == id));
                     return;
                 }
 
                 try
                 {
-                    _openScores?.Invoke(row.Id);
+                    _openScores?.Invoke(id);
                 }
                 catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or DbException or IOException or UnauthorizedAccessException)
                 {

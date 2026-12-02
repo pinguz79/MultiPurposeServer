@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using Skating.Core;
+using Skating.Desktop.Common;
 using Skating.Desktop.Configuration;
 using Skating.Desktop.Manifestations;
 using Skating.Desktop.Shell;
@@ -14,6 +15,7 @@ namespace Skating.Desktop
         private static void Main()
         {
             ApplicationConfiguration.Initialize();
+            AdvancedGridLocalization.Apply();
             AwardAggregation? aggregation;
             try
             {

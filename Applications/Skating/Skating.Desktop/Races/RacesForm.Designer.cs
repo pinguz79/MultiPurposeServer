@@ -17,7 +17,7 @@ namespace Skating.Desktop.Races
 
         private void InitializeComponent()
         {
-            entriesGrid = new DataGridView();
+            entriesGrid = new Zuby.ADGV.AdvancedDataGridView();
             actionsPanel = new FlowLayoutPanel();
             juryButton = new Button();
             refreshButton = new Button();
@@ -59,11 +59,11 @@ namespace Skating.Desktop.Races
             countColumn.Name = "countColumn";
             countColumn.HeaderText = "Coreografie";
             countColumn.DataPropertyName = "Choreographies";
-            countColumn.Width = 90;
+            countColumn.Width = 115;
             judgesColumn.Name = "judgesColumn";
             judgesColumn.HeaderText = "Giudici";
             judgesColumn.DataPropertyName = "Judges";
-            judgesColumn.Width = 70;
+            judgesColumn.Width = 90;
             juryColumn.Name = "juryColumn";
             juryColumn.HeaderText = "Giuria";
             juryColumn.DataPropertyName = "Jury";
@@ -113,7 +113,7 @@ namespace Skating.Desktop.Races
 
         #endregion
 
-        private DataGridView entriesGrid;
+        private Zuby.ADGV.AdvancedDataGridView entriesGrid;
         private FlowLayoutPanel actionsPanel;
         private Button juryButton;
         private Button refreshButton;

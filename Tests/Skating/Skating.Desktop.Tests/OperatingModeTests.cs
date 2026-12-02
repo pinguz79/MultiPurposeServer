@@ -1,3 +1,4 @@
+using System.Data;
 using System.Reflection;
 
 using FluentAssertions;
@@ -89,7 +90,7 @@ namespace Skating.Desktop.Tests
             using var form = new ChoreographyForm(archive.Registry, archive.Choreographies, OperatingMode.Competition, id => requested = id);
             ShowHidden(form);
             var grid = form.Controls.OfType<DataGridView>().Single();
-            var expected = (grid.Rows[0].DataBoundItem as ChoreographyRow ?? throw new InvalidOperationException()).Id;
+            var expected = (grid.Rows[0].DataBoundItem as DataRowView ?? throw new InvalidOperationException()).Row.Field<Guid>("Id");
 
             // Act
             InvokeDoubleClick(form, "EntriesGridCellDoubleClick");

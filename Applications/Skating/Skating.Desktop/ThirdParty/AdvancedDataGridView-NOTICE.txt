@@ -1,0 +1,6 @@
+Advanced DataGridView - DG.AdvancedDataGridView 1.2.32219.20
+https://github.com/davidegironi/advanceddatagridview
+Copyright (c), 2014 Davide Gironi <davide.gironi@gmail.com>
+Original work Copyright (c), 2013 Zuby <zuby@me.com>
+Licensed under the Microsoft Public License (Ms-PL).
+See AdvancedDataGridView-LICENSE.txt in this directory.

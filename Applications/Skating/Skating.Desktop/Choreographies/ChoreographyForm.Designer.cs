@@ -17,12 +17,14 @@ namespace Skating.Desktop.Choreographies
 
         private void InitializeComponent()
         {
-            entriesGrid = new DataGridView();
+            components = new System.ComponentModel.Container();
+            entriesGrid = new Zuby.ADGV.AdvancedDataGridView();
             actionsPanel = new FlowLayoutPanel();
             newButton = new Button();
             editButton = new Button();
             deleteButton = new Button();
             refreshButton = new Button();
+            resetViewButton = new Button();
             summaryLabel = new Label();
             nameColumn = new DataGridViewTextBoxColumn();
             schoolColumn = new DataGridViewTextBoxColumn();
@@ -70,7 +72,7 @@ namespace Skating.Desktop.Choreographies
             compositionColumn.Name = "compositionColumn";
             compositionColumn.HeaderText = "Composizione";
             compositionColumn.DataPropertyName = "Composition";
-            compositionColumn.Width = 95;
+            compositionColumn.Width = 120;
             durationColumn.Name = "durationColumn";
             durationColumn.HeaderText = "Durata";
             durationColumn.DataPropertyName = "Duration";
@@ -88,6 +90,7 @@ namespace Skating.Desktop.Choreographies
             actionsPanel.Controls.Add(editButton);
             actionsPanel.Controls.Add(deleteButton);
             actionsPanel.Controls.Add(refreshButton);
+            actionsPanel.Controls.Add(resetViewButton);
             newButton.Name = "newButton";
             newButton.Text = "Nuova coreografia...";
             newButton.AutoSize = true;
@@ -108,6 +111,11 @@ namespace Skating.Desktop.Choreographies
             refreshButton.AutoSize = true;
             refreshButton.TabIndex = 3;
             refreshButton.Click += RefreshButtonClick;
+            resetViewButton.Name = "resetViewButton";
+            resetViewButton.Text = "Azzera filtri e ordinamento";
+            resetViewButton.AutoSize = true;
+            resetViewButton.TabIndex = 4;
+            resetViewButton.Click += ResetViewButtonClick;
             summaryLabel.Dock = DockStyle.Bottom;
             summaryLabel.Height = 48;
             summaryLabel.Padding = new Padding(8);
@@ -132,12 +140,13 @@ namespace Skating.Desktop.Choreographies
 
         #endregion
 
-        private DataGridView entriesGrid;
+        private Zuby.ADGV.AdvancedDataGridView entriesGrid;
         private FlowLayoutPanel actionsPanel;
         private Button newButton;
         private Button editButton;
         private Button deleteButton;
         private Button refreshButton;
+        private Button resetViewButton;
         private Label summaryLabel;
         private DataGridViewTextBoxColumn nameColumn;
         private DataGridViewTextBoxColumn schoolColumn;

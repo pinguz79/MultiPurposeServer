@@ -8,6 +8,9 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="DG.AdvancedDataGridView" Version="1.2.32219.20" GeneratePathProperty="true" />
+    <None Include="$(PkgDG_AdvancedDataGridView)/LICENSE" Link="ThirdParty/AdvancedDataGridView-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="ThirdParty/AdvancedDataGridView-NOTICE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="skating-settings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="Skating.Desktop.Tests" />
     <ProjectReference Include="../Skating.Core/Skating.Core.csproj" />

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Reflection;
 
 using FluentAssertions;
@@ -23,7 +24,7 @@ namespace Skating.Desktop.Tests
             var grid = form.Controls.Find("entriesGrid", true).OfType<DataGridView>().Single();
             grid.BindingContext = new BindingContext();
             Invoke(form, "RefreshRows");
-            var selected = (grid.Rows[0].DataBoundItem as ChoreographyRow ?? throw new InvalidOperationException()).Id;
+            var selected = (grid.Rows[0].DataBoundItem as DataRowView ?? throw new InvalidOperationException()).Row.Field<Guid>("Id");
             grid.CurrentCell = grid.Rows[0].Cells[0];
 
             // Act
