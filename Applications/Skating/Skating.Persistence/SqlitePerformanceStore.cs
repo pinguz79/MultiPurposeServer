@@ -125,6 +125,7 @@ namespace Skating.Persistence
             {
                 session.Execute("UPDATE Performance SET OrderIndex = $old\nWHERE OrderIndex = $target;", ("$old", order), ("$target", target));
                 session.Execute("UPDATE Performance SET OrderIndex = $target\nWHERE ChoreographyId = $id;", ("$target", target), ("$id", choreographyId.ToString()));
+                session.Execute("UPDATE PerformanceBlock SET IsConfirmed = 0\nWHERE (SELECT IsStarted FROM EventState) = 0;");
             }
 
             session.Commit();
@@ -134,6 +135,7 @@ namespace Skating.Persistence
         public void ConfirmBlocks()
         {
             using var session = new PerformanceSession(_database);
+            RequirePreparedOrder(session);
             if (session.Scalar("SELECT COUNT(*)\nFROM Performance;") == 0)
             {
                 throw new InvalidOperationException("Preparare prima la scaletta.");
@@ -164,6 +166,7 @@ namespace Skating.Persistence
                 return;
             }
 
+            RequirePreparedOrder(session);
             if (session.Scalar("SELECT COUNT(*)\nFROM Performance;") == 0 || session.Scalar("SELECT COUNT(*)\nFROM PerformanceBlock\nWHERE IsConfirmed = 0;") != 0
                 || session.Scalar("SELECT COUNT(*)\nFROM EvaluationCriterion;") == 0)
             {
@@ -186,6 +189,18 @@ namespace Skating.Persistence
 
             session.Execute("UPDATE EventState SET IsStarted = 1;");
             session.Commit();
+        }
+
+        private static void RequirePreparedOrder(PerformanceSession session)
+        {
+            if (session.Scalar("SELECT IsStarted\nFROM EventState;") == 0 && session.Scalar("""
+                SELECT COUNT(*)
+                FROM Performance
+                WHERE Number <> OrderIndex OR Block <> (OrderIndex - 1) / (SELECT BlockSize FROM EventState) + 1;
+                """) != 0)
+            {
+                throw new InvalidOperationException("La scaletta è cambiata: premere Prepara blocchi prima di confermare o avviare la manifestazione.");
+            }
         }
 
         /// <inheritdoc />

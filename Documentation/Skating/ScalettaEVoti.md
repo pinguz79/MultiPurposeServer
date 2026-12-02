@@ -3,8 +3,14 @@
 ## Funzionalità disponibili
 
 Dal menu **Scaletta e voti** si prepara la suddivisione iniziale delle coreografie in blocchi
-di dimensione scelta. Prima della conferma si possono cambiare blocco e ordine operativo.
-**Conferma blocchi** rende stabili numeri e appartenenza; **Avvia manifestazione** è un
+di dimensione scelta. Dal 2 dicembre 2026 la UI non propone più l'assegnazione manuale del blocco:
+si riordina la scaletta con le frecce e si preme **Prepara blocchi** per ricavare numeri e blocchi.
+Le colonne distinguono **Posizione scaletta**, **Numero scheda** e **Blocco**.
+Prima dell'avvio uno spostamento effettivo revoca le conferme dei blocchi. Se numeri/blocchi
+non corrispondono più all'ordine, si mostra **Da rigenerare** e conferma/avvio sono impediti
+anche dalla persistenza. Tornando esattamente all'assetto coerente è sufficiente riconfermare.
+Cambiare la capienza nella schermata richiede di applicarla con Prepara blocchi prima di proseguire.
+**Conferma blocchi** convalida numeri e appartenenza; **Avvia manifestazione** è un
 passaggio distinto e richiede blocchi confermati, criteri presenti, giurie di almeno tre
 giudici e una sola categoria PRO. L'ordine operativo resta distinto dalla numerazione.
 La capienza scelta viene salvata nell'archivio: 12 coreografie con capienza 5 generano blocchi
@@ -12,8 +18,11 @@ da 5, 5 e 2. Nuove coreografie ricevono numero successivo e occupano l'ultimo bl
 se non confermato, non inizializzato e con spazio disponibile; altrimenti aprono un nuovo
 blocco supplementare da confermare. Le aggiunte successive possono riempire tale blocco.
 Prima dell'avvio è possibile rigenerare anche blocchi confermati, previa conferma esplicita
-della perdita delle assegnazioni manuali e delle conferme; l'ordine operativo viene conservato.
-Dopo l'avvio la rigenerazione è vietata per preservare le schede e i voti.
+della rinumerazione e della revoca delle conferme; l'ordine operativo viene conservato.
+Eventuali schede già distribuite devono essere sostituite. Con capienza 5, l'ottava esibizione
+diventa numero 8, terza del blocco 2. Dopo l'avvio la rigenerazione è vietata per preservare
+schede e voti: gli spostamenti aggiornano esclusivamente l'ordine operativo. I blocchi
+supplementari restano confermabili. Non sono necessarie migrazioni dell'archivio.
 
 **Scheda voti** apre il blocco dell'esibizione selezionata: una riga per esibizione e una
 colonna per ciascuna coppia giudice/criterio. Frecce precedente/successivo navigano i blocchi
@@ -85,7 +94,7 @@ catalogo/ripristino dei backup. Usare esclusivamente manifestazioni dimostrative
 ## Prova manuale consigliata
 
 1. Creare almeno due coreografie, tre giudici e verificare la giuria.
-2. Preparare due blocchi, cambiare ordine, confermare e avviare.
+2. Preparare due blocchi, cambiare ordine e verificare Da rigenerare; preparare nuovamente, confermare e avviare.
 3. Inserire voti con tastiera, inclusi zero, punto decimale e un valore errato; provare Esc.
 4. Lasciare una riga incompleta e confermare quelle complete; provare modifica e riapertura.
 5. Segnare un giudice assente prima di aprire un blocco nuovo, poi provare gli sblocchi.

@@ -2,6 +2,7 @@ using FluentAssertions;
 
 using Microsoft.Data.Sqlite;
 
+using Skating.Core;
 using Skating.Persistence;
 
 namespace Skating.Tests.Integration
@@ -9,6 +10,73 @@ namespace Skating.Tests.Integration
     [Trait("Category", "Integration")]
     public sealed class SchedulePreparationTests
     {
+        [Fact]
+        public void Move_WhenNotStarted_InvalidatesBlocksAndRequiresPreparationAcrossReopen()
+        {
+            // Arrange
+            using var archive = new ChoreographyArchive();
+            archive.Store.AddChoreography(archive.Entry("Prima"));
+            archive.Store.AddChoreography(archive.Entry("Seconda"));
+            for (var index = 0; index < 3; index++)
+            {
+                archive.Registry.AddJudge(new Judge(Guid.NewGuid(), $"Giudice {index}"));
+            }
+            var store = new SqlitePerformanceStore(archive.DatabasePath);
+            store.Prepare(1);
+            store.ConfirmBlocks();
+
+            // Act
+            store.Move(store.GetSchedule().Performances[0].ChoreographyId, 1);
+
+            // Assert
+            var reopened = new SqlitePerformanceStore(archive.DatabasePath);
+            reopened.GetSchedule().NeedsPreparation.Should().BeTrue();
+            reopened.GetSchedule().ConfirmedBlocks.Should().BeEmpty();
+            var confirm = () => reopened.ConfirmBlocks();
+            confirm.Should().Throw<InvalidOperationException>().WithMessage("*Prepara blocchi*");
+            var start = () => reopened.Start();
+            start.Should().Throw<InvalidOperationException>().WithMessage("*Prepara blocchi*");
+            reopened.GetSchedule().IsStarted.Should().BeFalse();
+        }
+
+        [Fact]
+        public void Move_WhenAtBoundary_DoesNotRevokeConfirmation()
+        {
+            // Arrange
+            using var archive = new ChoreographyArchive();
+            archive.Store.AddChoreography(archive.Entry());
+            var store = new SqlitePerformanceStore(archive.DatabasePath);
+            store.Prepare(5);
+            store.ConfirmBlocks();
+            var before = store.GetSchedule();
+
+            // Act
+            store.Move(before.Performances[0].ChoreographyId, -1);
+
+            // Assert
+            store.GetSchedule().Should().BeEquivalentTo(before);
+        }
+
+        [Fact]
+        public void Move_WhenStarted_PreservesConfirmedBlocksAndRecordedScores()
+        {
+            // Arrange
+            using var archive = new AwardArchive();
+            var before = archive.Performances.GetSchedule();
+            var scores = archive.Performances.OpenPage(1).Scores;
+
+            // Act
+            archive.Performances.Move(before.Performances[0].ChoreographyId, 1);
+
+            // Assert
+            var after = archive.Performances.GetSchedule();
+            after.NeedsPreparation.Should().BeFalse();
+            after.ConfirmedBlocks.Should().BeEquivalentTo(before.ConfirmedBlocks);
+            after.Performances.Single(entry => entry.ChoreographyId == before.Performances[0].ChoreographyId)
+                .Should().Be(before.Performances[0] with { Order = 2 });
+            archive.Performances.OpenPage(1).Scores.Should().BeEquivalentTo(scores);
+        }
+
         [Fact]
         public void Prepare_WhenTwelveEntriesAndSizeFive_CreatesFiveFiveTwoPreservingOrder()
         {
@@ -21,8 +89,8 @@ namespace Skating.Tests.Integration
 
             var store = new SqlitePerformanceStore(archive.DatabasePath);
             store.Prepare(3);
-            store.Move(store.GetSchedule().Performances[0].ChoreographyId, 1);
             store.ConfirmBlocks();
+            store.Move(store.GetSchedule().Performances[0].ChoreographyId, 1);
             var order = store.GetSchedule().Performances.Select(entry => entry.ChoreographyId).ToArray();
 
             // Act
@@ -32,6 +100,9 @@ namespace Skating.Tests.Integration
             var schedule = store.GetSchedule();
             schedule.Performances.GroupBy(entry => entry.Block).Select(group => group.Count()).Should().Equal(5, 5, 2);
             schedule.Performances.Select(entry => entry.ChoreographyId).Should().Equal(order);
+            schedule.Performances.Select(entry => entry.Number).Should().Equal(Enumerable.Range(1, 12));
+            schedule.Performances[7].Block.Should().Be(2);
+            schedule.NeedsPreparation.Should().BeFalse();
             schedule.ConfirmedBlocks.Should().BeEmpty();
             new SqlitePerformanceStore(archive.DatabasePath).GetSchedule().BlockSize.Should().Be(5);
         }

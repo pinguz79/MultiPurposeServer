@@ -23,7 +23,9 @@ namespace Skating.Desktop.Scheduling
             SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
         };
         private readonly NumericUpDown _size = new() { Minimum = 1, Maximum = 999, Value = 20, Width = 65 };
-        private readonly NumericUpDown _block = new() { Minimum = 1, Maximum = 9999, Width = 65 };
+        private readonly Button _prepare;
+        private readonly Button _confirmBlocks;
+        private readonly Button _start;
         private readonly Label _status = new() { Dock = DockStyle.Bottom, Height = 42 };
 
         public ScheduleForm(IPerformanceStore store, IRegistryStore registry,
@@ -42,19 +44,17 @@ namespace Skating.Desktop.Scheduling
             var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8) };
             toolbar.Controls.Add(new Label { Text = "Esibizioni per blocco", AutoSize = true });
             toolbar.Controls.Add(_size);
-            AddAction(toolbar, "Prepara blocchi", PrepareBlocks);
+            _prepare = AddAction(toolbar, "Prepara blocchi", PrepareBlocks);
             AddAction(toolbar, "↑", () => _store.Move(Selected().ChoreographyId, -1));
             AddAction(toolbar, "↓", () => _store.Move(Selected().ChoreographyId, 1));
-            toolbar.Controls.Add(_block);
-            AddAction(toolbar, "Assegna blocco", () => _store.AssignBlock(Selected().ChoreographyId, (int)_block.Value));
-            AddAction(toolbar, "Conferma blocchi", () =>
+            _confirmBlocks = AddAction(toolbar, "Conferma blocchi", () =>
             {
                 if (Ask("Confermare i blocchi? Numeri e appartenenza ai blocchi diventeranno stabili."))
                 {
                     _store.ConfirmBlocks();
                 }
             });
-            AddAction(toolbar, "Avvia manifestazione", () =>
+            _start = AddAction(toolbar, "Avvia manifestazione", () =>
             {
                 if (Ask("Avviare la manifestazione? Non sarà più possibile modificare i criteri o aggiungere giudici."))
                 {
@@ -96,8 +96,9 @@ namespace Skating.Desktop.Scheduling
             Controls.Add(_status);
             Controls.Add(toolbar);
             OperatingModeAppearance.Apply(this, mode);
-            RefreshSchedule();
             _size.Value = Math.Clamp(_store.GetSchedule().BlockSize, (int)_size.Minimum, (int)_size.Maximum);
+            _size.ValueChanged += (_, _) => RefreshSchedule();
+            RefreshSchedule();
         }
 
         private void PrepareBlocks()
@@ -108,7 +109,7 @@ namespace Skating.Desktop.Scheduling
                 throw new InvalidOperationException("La manifestazione è avviata: non è possibile rigenerare i blocchi.");
             }
 
-            if (schedule.Performances.Count > 0 && !Ask("Rigenerare i blocchi? Le assegnazioni manuali e le conferme dei blocchi saranno sostituite. L'ordine della scaletta sarà conservato."))
+            if (schedule.Performances.Count > 0 && !Ask("Rigenerare numeri e blocchi in base alla scaletta? Le conferme precedenti saranno revocate. L'ordine sarà conservato: eventuali schede già distribuite dovranno essere sostituite."))
             {
                 return;
             }
@@ -120,11 +121,12 @@ namespace Skating.Desktop.Scheduling
 
         private bool Ask(string message) => _confirm(message);
 
-        private void AddAction(FlowLayoutPanel toolbar, string text, Action action)
+        private Button AddAction(FlowLayoutPanel toolbar, string text, Action action)
         {
             var button = new Button { Text = text, AutoSize = true };
             button.Click += (_, _) => Execute(action);
             toolbar.Controls.Add(button);
+            return button;
         }
 
         private void Execute(Action action)
@@ -152,22 +154,24 @@ namespace Skating.Desktop.Scheduling
             _grid.Rows.Clear();
             if (_grid.Columns.Count == 0)
             {
-                foreach (var title in new[] { "Numero", "Blocco", "Coreografia", "Gara", "Stato blocco" })
+                foreach (var title in new[] { "Posizione scaletta", "Numero scheda", "Blocco", "Coreografia", "Gara", "Stato blocco" })
                 {
-                    _grid.Columns.Add(title, title);
+                    var columnIndex = _grid.Columns.Add(title, title);
+                    _grid.Columns[columnIndex].SortMode = DataGridViewColumnSortMode.NotSortable;
                 }
             }
 
+            var needsPreparation = !schedule.IsStarted && (schedule.NeedsPreparation || _size.Value != schedule.BlockSize);
             foreach (var entry in schedule.Performances)
             {
                 var choreography = choreographies[entry.ChoreographyId];
                 var race = $"{disciplines[choreography.DisciplineId]} / {categories[choreography.CategoryId]} / {levels[choreography.LevelId]}";
-                var row = _grid.Rows[_grid.Rows.Add(entry.Number, entry.Block, choreography.Name,
-                    race, schedule.ConfirmedBlocks.Contains(entry.Block) ? "Confermato" : "Da confermare")];
+                var row = _grid.Rows[_grid.Rows.Add(entry.Order, entry.Number, entry.Block, choreography.Name,
+                    race, needsPreparation ? "Da rigenerare" : schedule.ConfirmedBlocks.Contains(entry.Block) ? "Confermato" : "Da confermare")];
                 row.Tag = entry;
                 if (colors is not null)
                 {
-                    RaceColorAppearance.Apply(row.Cells[3], new RaceKey(choreography.DisciplineId, choreography.CategoryId, choreography.LevelId), colors);
+                    RaceColorAppearance.Apply(row.Cells[4], new RaceKey(choreography.DisciplineId, choreography.CategoryId, choreography.LevelId), colors);
                 }
                 if (entry.ChoreographyId == selectedId)
                 {
@@ -175,8 +179,14 @@ namespace Skating.Desktop.Scheduling
                 }
             }
 
-            _status.Text = schedule.IsStarted ? "Manifestazione avviata. Aprire la scheda voti del blocco selezionato."
-                : "Preparare i blocchi, eventualmente riordinare/riassegnare, confermare e avviare la manifestazione.";
+            _size.Enabled = _prepare.Enabled = !schedule.IsStarted;
+            _confirmBlocks.Enabled = !needsPreparation && schedule.Performances.Count > 0;
+            _start.Enabled = !schedule.IsStarted && !needsPreparation && schedule.Performances.Count > 0
+                && schedule.Performances.All(entry => schedule.ConfirmedBlocks.Contains(entry.Block));
+            _status.ForeColor = needsPreparation ? Color.Firebrick : SystemColors.ControlText;
+            _status.Text = schedule.IsStarted ? "Manifestazione avviata: gli spostamenti cambiano solo la posizione in scaletta. Numeri e blocchi delle schede restano stabili."
+                : needsPreparation ? "Blocchi da rigenerare: riordinare la scaletta, scegliere la capienza e premere Prepara blocchi. Poi confermare e avviare."
+                : "Riordinare la scaletta e preparare nuovamente i blocchi dopo gli spostamenti. Confermare i blocchi prima dell'avvio.";
         }
     }
 }

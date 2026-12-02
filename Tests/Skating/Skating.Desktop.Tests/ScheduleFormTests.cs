@@ -9,6 +9,43 @@ namespace Skating.Desktop.Tests
     [Trait("Category", "Integration")]
     public sealed class ScheduleFormTests
     {
+        [Fact]
+        public Task ScheduleForm_WhenOrderChanged_ShowsPositionAndDisablesConfirmation() => WinFormsTest.Run(() =>
+        {
+            // Arrange
+            using var archive = new ScoreFormArchive(start: false);
+            archive.Performances.Move(archive.Performances.GetSchedule().Performances[0].ChoreographyId, 1);
+
+            // Act
+            using var form = new ScheduleForm(archive.Performances, archive.Registry, archive.Choreographies, archive.Preferences);
+
+            // Assert
+            var buttons = form.Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>().ToArray();
+            buttons.Should().NotContain(button => button.Text == "Assegna blocco");
+            buttons.Single(button => button.Text == "Conferma blocchi").Enabled.Should().BeFalse();
+            buttons.Single(button => button.Text == "Avvia manifestazione").Enabled.Should().BeFalse();
+            var grid = form.Controls.OfType<DataGridView>().Single();
+            grid.Rows[0].Cells["Posizione scaletta"].Value.Should().Be(1);
+            grid.Rows[0].Cells["Numero scheda"].Value.Should().Be(2);
+            grid.Rows[0].Cells["Stato blocco"].Value.Should().Be("Da rigenerare");
+        });
+
+        [Fact]
+        public Task ScheduleForm_WhenStarted_DisablesRegenerationButKeepsOperationalMoves() => WinFormsTest.Run(() =>
+        {
+            // Arrange
+            using var archive = new ScoreFormArchive();
+
+            // Act
+            using var form = new ScheduleForm(archive.Performances, archive.Registry, archive.Choreographies, archive.Preferences);
+
+            // Assert
+            var toolbar = form.Controls.OfType<FlowLayoutPanel>().Single();
+            toolbar.Controls.OfType<NumericUpDown>().Single().Enabled.Should().BeFalse();
+            toolbar.Controls.OfType<Button>().Single(button => button.Text == "Prepara blocchi").Enabled.Should().BeFalse();
+            toolbar.Controls.OfType<Button>().Single(button => button.Text == "↓").Enabled.Should().BeTrue();
+        });
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

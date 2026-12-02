@@ -12,7 +12,7 @@ namespace Skating.Core
         /// <summary>Sposta un'esibizione fra blocchi non ancora confermati.</summary>
         void AssignBlock(Guid choreographyId, int block);
 
-        /// <summary>Sposta di una posizione l'ordine operativo (-1 o +1), conservando numero e blocco.</summary>
+        /// <summary>Sposta l'ordine operativo (-1 o +1); prima dell'avvio revoca le conferme dei blocchi, dopo conserva le schede stabili.</summary>
         void Move(Guid choreographyId, int direction);
 
         /// <summary>Conferma i blocchi attuali, anche supplementari, rendendone stabile la composizione.</summary>
