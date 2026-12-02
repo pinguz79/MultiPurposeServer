@@ -42,7 +42,8 @@ namespace Skating.Desktop.Tests
                 modeMenu.DropDownItems.OfType<ToolStripMenuItem>().Single(item => item.Text == "Gara").Checked.Should().BeTrue();
                 menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Name == "registryMenuItem").Available.Should().BeFalse();
                 var rankings = menu.Items.OfType<ToolStripMenuItem>().Single(item => item.Text == "Classifiche");
-                rankings.DropDownItems.Count.Should().Be(3);
+                rankings.DropDownItems.Count.Should().Be(4);
+                rankings.DropDownItems.OfType<ToolStripMenuItem>().Should().Contain(item => item.Text == "Avanzamento manifestazione...");
                 initiallyVisible.Should().BeFalse();
                 rankings.Available.Should().BeTrue();
                 rankings.Enabled.Should().BeFalse();

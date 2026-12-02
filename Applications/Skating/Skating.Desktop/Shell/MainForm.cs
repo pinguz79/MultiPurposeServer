@@ -5,6 +5,7 @@ using Skating.Desktop.Choreographies;
 using Skating.Desktop.Common;
 using Skating.Desktop.Configuration;
 using Skating.Desktop.Manifestations;
+using Skating.Desktop.Progress;
 using Skating.Desktop.Races;
 using Skating.Desktop.Rankings;
 using Skating.Desktop.Registry;
@@ -63,6 +64,7 @@ namespace Skating.Desktop.Shell
             _competitionModeMenu.Click += (_, _) => SetOperatingMode(OperatingMode.Competition);
             menuStrip.Items.Insert(1, modeMenu);
             _rankingsMenu.DropDownItems.Add("Classifiche delle singole gare...", null, (_, _) => OpenRaceRankings());
+            _rankingsMenu.DropDownItems.Add("Avanzamento manifestazione...", null, (_, _) => OpenProgress());
             _awardsMenu.Text = "Vincitori per disciplina / categoria...";
             _rankingsMenu.DropDownItems.Add(_awardsMenu);
             _awardsMenu.Click += (_, _) => OpenAwards();
@@ -254,6 +256,16 @@ namespace Skating.Desktop.Shell
             {
                 MessageBox.Show(this, exception.Message, "Premi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        private void OpenProgress()
+        {
+            if (_raceStore is null || _registryStore is null)
+            {
+                return;
+            }
+            using var dialog = new ManifestationProgressForm(_raceStore, _registryStore, OpenAwardSource);
+            dialog.ShowDialog(this);
         }
 
         private void OpenRaceRankings()

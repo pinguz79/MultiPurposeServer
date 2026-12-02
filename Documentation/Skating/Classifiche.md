@@ -5,6 +5,20 @@ Premi intermedi, assolute, centro notifiche e catalogo/ripristino dei backup res
 
 ## Uso
 
+Dal 2 dicembre 2026 **Classifiche → Avanzamento manifestazione...**, disponibile in modalità
+Gara, raggruppa le gare per categoria, disciplina o livello. Per ogni gruppo mostra schede
+gestite/totali, schede ancora da gestire e gare chiuse/totali. Si considerano gestite le schede
+complete e confermate oppure non presentate/squalificate; una scheda completa ma aperta resta da gestire.
+Gli stati sono **In corso**, **Schede completate — gare da chiudere**, **Concluso** (tutte le gare chiuse).
+Le righe completate e concluse hanno sfondi distinti, oltre alle etichette testuali.
+Non vengono rappresentati l'esecuzione fisica sul palco né l'avvenuta premiazione.
+La sezione inferiore elenca le gare del gruppo selezionato e segnala eventuali parità sul podio
+che impediscono la chiusura. Pulsante **Apri classifica...** o doppio clic apre la classifica
+della gara. Al ritorno il riepilogo si aggiorna, anche in caso di riapertura o revoca di un'esclusione;
+è disponibile anche **Aggiorna**. Le letture non modificano archivio, schede o presenze.
+Solo le combinazioni effettivamente iscritte sono incluse; senza gare viene mostrato un messaggio,
+non uno stato di completamento. Questa schermata è indipendente dalla griglia sperimentale.
+
 Da **Gare**, selezionare una gara e aprire **Classifica...**. La vista è disponibile anche
 prima di preparare la scaletta. Mostra posizione, numero, coreografia, scuola, totale, stato
 e parità. Selezionando una riga si consultano tutti i suoi voti originali; quelli non
