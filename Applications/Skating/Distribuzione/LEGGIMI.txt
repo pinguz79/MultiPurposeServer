@@ -11,7 +11,7 @@ Il runtime è incluso: non occorre installare .NET separatamente.
    La scelta si applica subito, senza riavvio.
 
 Le manifestazioni mantengono il proprio criterio indipendentemente dal valore predefinito
-nelle impostazioni applicazione. Cambiandolo nella manifestazione si ricalcolano intermedi
+nel file di configurazione. Cambiandolo nella manifestazione si ricalcolano intermedi
 e assoluto Open; eventuali convalide sono revocate solo dopo conferma. Gare e voti restano intatti.
 Le preferenze grafiche e di Invio nella scheda voti
 si applicano invece subito. Il funzionamento non richiede una connessione Internet.
@@ -22,6 +22,27 @@ Preparare gare e blocchi, avviare la manifestazione, trascrivere e confermare i 
 Verificare classifiche, chiusura/riapertura, premi intermedi e assolute PRO/non PRO.
 
 NOVITA DI QUESTA VERSIONE
+- Versione 0.1.0-preview.4: prova delle nuove griglie negli elenchi Coreografie e Gare.
+  Le frecce nelle intestazioni permettono filtri e ordinamento; Aggiorna conserva la vista.
+  Azzera filtri e ordinamento ripristina la griglia. La durata non ha ancora questi filtri.
+- Ricerca rapida di atleti, scuole e coreografie; filtro scuola per atleti e coreografie.
+  Un atleta compare nelle scuole delle sue coreografie; Senza coreografie mostra i non iscritti.
+  Azzera ricerca pulisce testo e scuola, non i filtri avanzati delle colonne.
+- Ricerca della coreografia anche nella classifica della singola gara: non modifica i piazzamenti.
+  La stampa include le righe visibili: azzerare la ricerca per stampare tutta la classifica.
+- Cancellazione guidata dell'atleta: anteprima degli effetti sulle coreografie e backup preventivo.
+  L'assolo viene eliminato, il duo diventa assolo, un gruppo di tre diventa duo.
+  Gli altri gruppi perdono solo l'atleta; non cambiano disciplina, categoria o livello.
+  Disponibile solo prima dell'avvio della manifestazione.
+- Rimossa la voce Impostazioni applicazione: usare Premi della manifestazione.
+- Scaletta: posizione operativa, numero scheda e blocco sono distinti; tolta Assegna blocco.
+  Prima dell'avvio, dopo il riordino premere Prepara blocchi, quindi confermare i blocchi.
+  Da rigenerare impedisce conferma/avvio. Dopo l'avvio gli spostamenti non cambiano schede e voti.
+- Classifiche > Avanzamento manifestazione: riepilogo per categoria, disciplina o livello,
+  schede gestite e gare chiuse, con accesso alla classifica della gara selezionata.
+  Non indica la fine dell'esibizione sul palco. Aggiorna rilegge l'archivio.
+
+FUNZIONI GIA DISPONIBILI
 - Palette ampliata a 72 colori nominati, senza riuso dello stesso colore.
 - Eliminazione controllata di scuole, atleti e coreografie durante la preparazione.
 - Capienza dei blocchi ricordata anche per le nuove iscrizioni e dopo la riapertura.
@@ -42,6 +63,7 @@ Le copie automatiche esistenti non sostituiscono un sistema completo di recupero
 
 AGGIORNAMENTI
 Chiudere l'app ed estrarre ogni nuova versione in una nuova cartella.
+Per il collaudo delle griglie usare una copia del proprio archivio, conservando l'originale.
 Non eliminare i propri archivi. Reimpostare la configurazione nella nuova versione.
 Prima di aggiornare il formato di un archivio scegliere l'opzione con backup.
 
