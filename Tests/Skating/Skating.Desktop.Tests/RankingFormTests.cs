@@ -68,7 +68,7 @@ namespace Skating.Desktop.Tests
             grid.Rows.Count.Should().Be(2);
             grid.Rows[0].Cells["Position"].Value.Should().Be("—");
             grid.Rows[0].Cells["Status"].Value.Should().Be("Senza voti");
-            form.Controls.OfType<FlowLayoutPanel>().Single().Controls.OfType<Button>().Single(button => button.Text == "Chiudi gara").Enabled.Should().BeFalse();
+            form.Controls.OfType<FlowLayoutPanel>().SelectMany(panel => panel.Controls.OfType<Button>()).Single(button => button.Text == "Chiudi gara").Enabled.Should().BeFalse();
         });
 
         [Fact]

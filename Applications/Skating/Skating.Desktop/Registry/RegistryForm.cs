@@ -9,6 +9,8 @@ namespace Skating.Desktop.Registry
     {
         private readonly IRegistryStore _store;
         private readonly RegistryKind _kind;
+        private readonly IChoreographyStore? _choreographies;
+        private readonly QuickSearchBar _search;
         private RegistryRow? _editingRow;
         private readonly Func<string, bool> _confirmDelete;
         private readonly Func<AthleteDeletionPreview, bool> _confirmAthleteDeletion;
@@ -17,13 +19,24 @@ namespace Skating.Desktop.Registry
             ? nameTextBox.Text.Length > 0 || lastNameTextBox.Text.Length > 0 || proCheckBox.Checked || absentCheckBox.Checked
             : nameTextBox.Text != _editingRow.Name || (_kind == RegistryKind.Athlete && lastNameTextBox.Text != _editingRow.Detail) || proCheckBox.Checked != _editingRow.IsPro || absentCheckBox.Checked != _editingRow.IsAbsent;
 
-        public RegistryForm(IRegistryStore store, RegistryKind kind, Func<string, bool>? confirmDelete = null)
+        public RegistryForm(IRegistryStore store, RegistryKind kind, Func<string, bool>? confirmDelete = null,
+            IChoreographyStore? choreographies = null)
         {
             _store = store;
             _kind = kind;
+            _choreographies = choreographies;
+            _search = new QuickSearchBar(kind == RegistryKind.Athlete && choreographies is not null,
+                kind == RegistryKind.Athlete ? "Nome e/o cognome" : "Nome");
             _confirmDelete = confirmDelete ?? (message => MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
             _confirmAthleteDeletion = confirmDelete is null ? ConfirmAthleteDeletion : preview => confirmDelete(AthleteDeletionDialog.Describe(preview));
             InitializeComponent();
+            var header = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = 2 };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layoutPanel.Controls.Remove(hintLabel);
+            header.Controls.Add(hintLabel, 0, 0);
+            header.Controls.Add(_search, 0, 1);
+            layoutPanel.Controls.Add(header, 0, 0);
+            _search.FilterChanged += (_, _) => RefreshRows();
             Text = kind switch
             {
                 RegistryKind.Athlete => "Atleti",
@@ -66,6 +79,18 @@ namespace Skating.Desktop.Registry
                     RegistryKind.Criterion => [.. _store.GetCriteria().Select(criterion => new RegistryRow(criterion.Id, criterion.Name, string.Empty))],
                     _ => throw new InvalidOperationException("Anagrafica non supportata."),
                 };
+                var total = rows.Count;
+                if (_kind == RegistryKind.Athlete && _choreographies is not null)
+                {
+                    _search.SetSchools(_store.GetSchools(), includeUnassigned: true);
+                    var entries = _choreographies.GetChoreographies();
+                    if (_search.SchoolId is Guid schoolId)
+                    {
+                        var members = entries.Where(entry => schoolId == Guid.Empty || entry.SchoolId == schoolId).SelectMany(entry => entry.AthleteIds).ToHashSet();
+                        rows = [.. rows.Where(row => schoolId == Guid.Empty ? !members.Contains(row.Id) : members.Contains(row.Id))];
+                    }
+                }
+                rows = [.. rows.Where(row => _search.Matches($"{row.Name} {row.Detail}"))];
                 entriesGrid.DataSource = rows;
                 if (selectedId is not null)
                 {
@@ -79,7 +104,7 @@ namespace Skating.Desktop.Registry
                     }
                 }
 
-                countLabel.Text = $"{rows.Count} voci";
+                countLabel.Text = $"{rows.Count} visibili / {total} voci";
                 UpdateEditButton();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DbException or InvalidOperationException or FormatException or ArgumentException)

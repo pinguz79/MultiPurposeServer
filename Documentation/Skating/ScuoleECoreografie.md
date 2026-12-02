@@ -5,6 +5,20 @@ funzionalità da provare, senza attribuire nuove approvazioni al cliente.
 
 ## Flusso disponibile
 
+Dal 1 dicembre 2026 gli elenchi hanno una ricerca rapida per frammenti di testo, senza
+distinzione tra maiuscole e minuscole. Più parole devono comparire tutte, anche in ordine diverso.
+Gli atleti si cercano per nome/cognome, le scuole per nome e le coreografie per nome o atleti.
+Atleti e coreografie hanno anche il filtro scuola, combinabile con il testo e mantenuto dopo Aggiorna.
+La scuola dell'atleta è dedotta dalle coreografie: un atleta associato a più scuole compare per
+ognuna, senza duplicati. Tutte le scuole include anche chi non ha coreografie; Senza coreografie
+permette di individuare specificamente questi atleti. Azzera ricerca ripristina testo e scuola.
+Nella classifica della singola gara si cerca il nome della coreografia: il filtro non ricalcola
+posizioni, punteggi o condizioni di chiusura. La stampa, come per la vista podio, mostra le righe
+visibili: azzerare la ricerca per stampare tutta la classifica.
+I contatori distinguono elementi visibili e totali. Le ricerche non scrivono nell'archivio.
+La funzionalità è indipendente dalla griglia sperimentale; su quel branch i filtri di colonna
+si aggiungono alla ricerca rapida e mantengono il proprio comando di azzeramento.
+
 1. Creare o aprire un archivio dimostrativo; il formato corrente è v10.
 2. Nel menu Anagrafiche inserire scuole, atleti, discipline, categorie e livelli.
 3. Aprire Coreografie, scegliere Nuova coreografia e compilare nome, scuola,

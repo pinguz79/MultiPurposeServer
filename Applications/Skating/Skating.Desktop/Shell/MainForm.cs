@@ -389,7 +389,7 @@ namespace Skating.Desktop.Shell
                 return;
             }
 
-            using var dialog = new RegistryForm(_registryStore, kind);
+            using var dialog = new RegistryForm(_registryStore, kind, choreographies: _choreographyStore);
             dialog.ShowDialog(this);
         }
     }

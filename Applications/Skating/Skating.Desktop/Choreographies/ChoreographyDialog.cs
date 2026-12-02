@@ -133,7 +133,7 @@ namespace Skating.Desktop.Choreographies
 
         private void AddAthleteButtonClick(object? sender, EventArgs e)
         {
-            using var dialog = new RegistryForm(_registry, RegistryKind.Athlete);
+            using var dialog = new RegistryForm(_registry, RegistryKind.Athlete, choreographies: _store);
             dialog.ShowDialog(this);
             try
             {

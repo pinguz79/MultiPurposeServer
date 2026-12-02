@@ -9,6 +9,7 @@ namespace Skating.Desktop.Choreographies
     {
         private readonly IRegistryStore _registry;
         private readonly IChoreographyStore _store;
+        private readonly QuickSearchBar _search = new(true, "Nome coreografia o atleta");
         private IReadOnlyList<Choreography> _entries = [];
         private readonly OperatingMode _mode;
         private readonly Action<Guid>? _openScores;
@@ -24,6 +25,8 @@ namespace Skating.Desktop.Choreographies
             _openScores = openScores;
             _confirmDelete = confirmDelete ?? (message => MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
             InitializeComponent();
+            Controls.Add(_search);
+            _search.FilterChanged += (_, _) => RefreshRows();
             OperatingModeAppearance.Apply(this, mode);
             newButton.Visible = mode == OperatingMode.Registry;
             deleteButton.Visible = mode == OperatingMode.Registry;
@@ -40,6 +43,7 @@ namespace Skating.Desktop.Choreographies
             {
                 var selectedId = (entriesGrid.CurrentRow?.DataBoundItem as ChoreographyRow)?.Id;
                 _entries = _store.GetChoreographies();
+                _search.SetSchools(_registry.GetSchools());
                 var schools = _registry.GetSchools().ToDictionary(entry => entry.Id, entry => entry.Name);
                 var disciplines = _registry.GetDisciplines().ToDictionary(entry => entry.Id, entry => entry.Name);
                 var categories = _registry.GetCategories().ToDictionary(entry => entry.Id, entry => entry.Name);
@@ -48,6 +52,7 @@ namespace Skating.Desktop.Choreographies
                 List<ChoreographyRow> rows = [.. _entries.Select(entry => new ChoreographyRow(entry.Id, entry.Name, schools[entry.SchoolId], disciplines[entry.DisciplineId],
                     categories[entry.CategoryId], levels[entry.LevelId], CompositionName(entry.Composition), $"{entry.DurationSeconds / 60}:{entry.DurationSeconds % 60:00}",
                     string.Join(", ", entry.AthleteIds.Select(id => athletes[id]))))];
+                rows = FilterRows(rows);
                 entriesGrid.DataSource = rows;
                 foreach (DataGridViewRow row in entriesGrid.Rows)
                 {
@@ -61,7 +66,7 @@ namespace Skating.Desktop.Choreographies
                 var participants = _entries.SelectMany(entry => entry.AthleteIds).Distinct().Count();
                 var multipleSchools = _entries.SelectMany(entry => entry.AthleteIds.Select(id => (Athlete: id, School: entry.SchoolId)))
                     .GroupBy(entry => entry.Athlete).Count(group => group.Select(entry => entry.School).Distinct().Count() > 1);
-                summaryLabel.Text = $"{rows.Count} coreografie — {participants} atleti partecipanti distinti / {athletes.Count} in anagrafica — {multipleSchools} atleti rappresentano più scuole";
+                summaryLabel.Text = $"{rows.Count} visibili / {_entries.Count} coreografie — {participants} atleti partecipanti distinti / {athletes.Count} in anagrafica — {multipleSchools} atleti rappresentano più scuole";
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DbException or InvalidOperationException or ArgumentException)
             {

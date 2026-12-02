@@ -20,6 +20,7 @@ namespace Skating.Desktop.Rankings
         private readonly Button _reopen = new() { Text = "Riapri gara", AutoSize = true };
         private RaceRanking _ranking;
         private readonly ComboBox _view = PodiumAppearance.CreateSelector();
+        private readonly QuickSearchBar _search = new(placeholder: "Nome coreografia");
 
         public RankingForm(IRaceStore store, IRegistryStore registry,
             IChoreographyStore choreographies, RaceKey key, string title, Action<int>? openScores = null, bool selectRace = false)
@@ -70,6 +71,8 @@ namespace Skating.Desktop.Rankings
             Controls.Add(split);
             Controls.Add(_summary);
             Controls.Add(toolbar);
+            Controls.Add(_search);
+            _search.FilterChanged += (_, _) => Run(RefreshRanking);
             if (selectRace)
             {
                 var disciplines = registry.GetDisciplines().ToDictionary(entry => entry.Id, entry => entry.Name);
@@ -180,6 +183,10 @@ namespace Skating.Desktop.Rankings
                 }
 
                 var choreography = choreographies[entry.ChoreographyId];
+                if (!_search.Matches(choreography.Name))
+                {
+                    continue;
+                }
                 var state = entry.Status switch
                 {
                     PerformanceStatus.NotPresented => "Non presentata",
@@ -200,7 +207,7 @@ namespace Skating.Desktop.Rankings
 
             _close.Enabled = _ranking.CanClose;
             _reopen.Enabled = _ranking.IsClosed;
-            _summary.Text = $"{(_ranking.IsClosed ? "DEFINITIVA" : "PROVVISORIA")} · {_ranking.Entries.Count} esibizioni\r\n"
+            _summary.Text = $"{(_ranking.IsClosed ? "DEFINITIVA" : "PROVVISORIA")} · {_entries.Rows.Count} visibili / {_ranking.Entries.Count} esibizioni\r\n"
                 + (_ranking.HasPodiumTies ? "Risolvere le parità sul podio correggendo un voto su indicazione dei giudici."
                     : _ranking.CanClose ? "Tutte le esibizioni sono gestite: la gara può essere chiusa." : _ranking.IsClosed ? "Gara chiusa. Riaprirla prima di apportare correzioni." : "Confermare le schede complete oppure indicare le esibizioni non presentate/squalificate.");
             ShowScores();
