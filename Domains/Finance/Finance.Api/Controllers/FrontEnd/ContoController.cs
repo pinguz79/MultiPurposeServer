@@ -54,7 +54,8 @@ namespace Finance.Api.Controllers.FrontEnd
         }
 
         private static ContoDto Map(Conto conto, ContoStatus status)
-            => new(conto, status.Balance, status.FirstNegativeBalanceDate, status.FirstNegativeBalance, Map(status.CycleIndicators), Map(status.RevolvingIndicators), status.PreviousPeriodBalance);
+            => new(conto, status.Balance, status.FirstNegativeBalanceDate, status.FirstNegativeBalance, Map(status.CycleIndicators), Map(status.RevolvingIndicators), status.PreviousPeriodBalance,
+                status.Accantonamento is null ? null : new AccantonamentoIndicatorsDto(DateOnly.FromDateTime(DateTime.Today), status.Accantonamento.ActualBalance, status.Accantonamento.ExpectedBalance));
 
         private static RevolvingIndicatorsDto? Map(RevolvingIndicators? indicators) => indicators is null ? null : new(indicators.Plafond, indicators.Overdraft, indicators.RemainingPlafond, indicators.RemainingIncludingOverdraft);
 

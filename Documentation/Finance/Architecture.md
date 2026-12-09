@@ -2,6 +2,14 @@
 
 > **Stato: Alpha.0 — in consolidamento.**
 
+## Accantonamenti — 9 dicembre 2026
+
+Gli [accantonamenti](Accantonamenti.md) aggiungono una configurazione opzionale uno-a-uno al conto,
+con fotografia iniziale e quote mensili a decorrenza variabile. Le API dedicate e la home espongono il saldo
+reale dei soli confermati; il dettaglio mensile espone separatamente la proiezione che include i non confermati.
+Entrambi ignorano nel calcolo lo storico già compreso nella fotografia. Il client desktop permette la
+configurazione e mostra i fondi separati dalla liquidità. Nuova migrazione additiva; nessun trasferimento automatico.
+
 ## Mobile - 16 ottobre 2026
 
 Il primo blocco [Finance Mobile](Mobile.md) separa il trasporto HTTP condiviso MPS

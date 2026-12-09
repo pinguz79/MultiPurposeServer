@@ -9,9 +9,13 @@ namespace Finance.Contracts.Responses
         decimal? firstNegativeBalance = null,
         CycleIndicatorsDto? cycleIndicators = null,
         RevolvingIndicatorsDto? revolvingIndicators = null,
-        decimal? previousPeriodBalance = null)
+        decimal? previousPeriodBalance = null,
+        AccantonamentoIndicatorsDto? accantonamento = null)
     {
         public Guid Id { get; set; } = conto.Id;
+        public bool IsAccantonamento { get; set; } = conto.Accantonamento is not null;
+        public DateOnly? SnapshotDate { get; set; } = conto.Accantonamento?.SnapshotDate;
+        public AccantonamentoIndicatorsDto? Accantonamento { get; set; } = accantonamento;
         public string Name { get; set; } = conto.Name;
         public string DisplayName { get; set; } = conto.DisplayName;
         public bool HasBillingCycle { get; set; } = conto.Parametri.OrderBy(parametro => parametro.Index).FirstOrDefault(parametro =>

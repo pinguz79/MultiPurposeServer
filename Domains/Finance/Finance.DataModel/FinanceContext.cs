@@ -6,6 +6,8 @@ namespace Finance.DataModel
 {
     public class FinanceContext(DbContextOptions<FinanceContext> options) : DbContext(options)
     {
+        public DbSet<FondoAccantonamento> FondiAccantonamento { get; set; }
+        public DbSet<QuotaFondo> QuoteFondi { get; set; }
         public DbSet<Finanziamento> Finanziamenti { get; set; }
         public DbSet<RiallineamentoFinanziamento> RiallineamentiFinanziamenti { get; set; }
         public DbSet<Categoria> Categorie { get; set; }
@@ -23,6 +25,15 @@ namespace Finance.DataModel
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<FondoAccantonamento>().HasIndex(item => item.ContoId).IsUnique();
+            modelBuilder.Entity<FondoAccantonamento>().HasOne(item => item.Conto).WithOne(item => item.Accantonamento)
+                .HasForeignKey<FondoAccantonamento>(item => item.ContoId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<FondoAccantonamento>().Property(item => item.InitialBalance).HasConversion(value => decimal.ToInt64(value * 100m), value => value / 100m);
+            modelBuilder.Entity<FondoAccantonamento>().Property(item => item.InitialExpected).HasConversion(value => decimal.ToInt64(value * 100m), value => value / 100m);
+            modelBuilder.Entity<QuotaFondo>().HasIndex(item => new { item.FondoAccantonamentoId, item.ValidFrom }).IsUnique();
+            modelBuilder.Entity<QuotaFondo>().HasOne(item => item.FondoAccantonamento).WithMany(item => item.Quote)
+                .HasForeignKey(item => item.FondoAccantonamentoId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<QuotaFondo>().Property(item => item.Amount).HasConversion(value => decimal.ToInt64(value * 100m), value => value / 100m);
             modelBuilder.Entity<Movimento>().HasOne(item => item.GruppoMovimenti).WithMany(item => item.Movimenti)
                 .HasForeignKey(item => item.GruppoMovimentiId).OnDelete(DeleteBehavior.SetNull);
             modelBuilder.Entity<Finanziamento>().Property(item => item.Name).UseCollation("NOCASE");

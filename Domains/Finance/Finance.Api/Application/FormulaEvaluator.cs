@@ -223,6 +223,10 @@ namespace Finance.Api.Application
             string contoName = dependency[..dependency.IndexOf('.')];
             Conto conto = await _contoRepository.GetByName(contoName)
                 ?? throw new KeyNotFoundException($"Account '{contoName}' was not found.");
+            if (conto.Accantonamento is not null)
+            {
+                throw new InvalidOperationException("Il fondo di accantonamento non dispone di un ciclo di fatturazione.");
+            }
             IReadOnlyList<ParametroConto> definitions = await _parametroContoRepository.GetByName(conto.Id, "ChiusuraCiclo");
             ParametroConto closingDayDefinition = definitions.FirstOrDefault(definition => (definition.ValidFrom is null || definition.ValidFrom <= date)
                 && (definition.ValidTo is null || definition.ValidTo >= date))

@@ -225,12 +225,21 @@ namespace Finance.Api.Application
             IReadOnlyList<DateOnly> nextDates = await movimentoRepository.GetNextDates(conto.Id, selectedTo, MinimumMovementsOutsideSelectedPeriod);
             DateOnly from = GetFrom(previousDates, selectedFrom);
             DateOnly to = GetTo(nextDates, selectedTo);
+            if (conto.Accantonamento is FondoAccantonamento fondo)
+            {
+                if (selectedTo <= fondo.SnapshotDate)
+                {
+                    throw new ArgumentException($"La proiezione del fondo inizia dopo la fotografia del {fondo.SnapshotDate:dd/MM/yyyy}.");
+                }
+                from = from <= fondo.SnapshotDate ? fondo.SnapshotDate.AddDays(1) : from;
+            }
             IReadOnlyList<Movimento> movements = await movimentoRepository.GetByContoThrough(conto.Id, to);
-            decimal balance = conto.InitialBalance;
+            decimal balance = conto.Accantonamento?.InitialBalance ?? conto.InitialBalance;
             decimal openingBalance = balance;
             var items = new List<MovimentoDto>();
 
-            foreach (Movimento movimento in movements.OrderBy(item => item.Date).ThenByDescending(item => item.IsConfirmed))
+            foreach (Movimento movimento in movements.Where(item => conto.Accantonamento is null || item.Date > conto.Accantonamento.SnapshotDate)
+                .OrderBy(item => item.Date).ThenByDescending(item => item.IsConfirmed))
             {
                 decimal amount = await EvaluateFormula(movimento);
 

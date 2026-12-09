@@ -31,6 +31,10 @@ namespace Finance.Api.Controllers.FrontEnd
             {
                 return NotFound();
             }
+            catch (ArgumentException exception)
+            {
+                return BadRequest(new ProblemDetails { Title = "Periodo non disponibile", Detail = exception.Message });
+            }
             catch (FormulaEvaluationException exception)
             {
                 return UnprocessableEntity(new FormulaEvaluationErrorDto(exception));

@@ -8,7 +8,7 @@ Il documento raccoglie le decisioni consolidate relative alle entità persistite
 
 ## 2. Inventario
 
-Il modello comprende dodici entità persistite:
+Il modello dei conti comprende quattordici entità persistite:
 
 1. `Conto`
 2. `Movimento`
@@ -22,6 +22,14 @@ Il modello comprende dodici entità persistite:
 10. `Casello`
 11. `TariffaTratta`
 12. `Pedaggio`
+13. `FondoAccantonamento`
+14. `QuotaFondo`
+
+L'estensione [Accantonamenti](Accantonamenti.md) associa opzionalmente un fondo a un conto. La fotografia
+iniziale e le quote a decorrenza variabile non sono movimenti: gli indicatori reali includono soltanto i
+confermati successivi alla fotografia, mentre la timeline mensile include anche quelli previsti. Il saldo
+iniziale ordinario non viene sommato a quello della fotografia. La specifica dedicata governa il calendario
+di maturazione, la separazione dalla liquidità disponibile e i contratti di configurazione.
 
 L'estensione [Finanziamenti](Finanziamenti.md), approvata e non ancora implementata, aggiunge le entità logiche
 `Finanziamento` e `RiallineamentoFinanziamento`. Le singole rate sono proiezioni calcolate, non entità persistite

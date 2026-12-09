@@ -27,6 +27,10 @@ namespace Finance.Api.Application
 
         public async Task<decimal> GetBalance(Conto conto)
         {
+            if (conto.Accantonamento is not null)
+            {
+                return (await GetAccantonamentoStatus(conto)).Balance;
+            }
             DateOnly today = DateOnly.FromDateTime(DateTime.Today);
             IReadOnlyList<Movimento> movements = await movimentoRepository.GetByContoThrough(conto.Id, today);
             decimal balance = conto.InitialBalance;
@@ -48,6 +52,10 @@ namespace Finance.Api.Application
 
         public async Task<ContoStatus> GetStatus(Conto conto)
         {
+            if (conto.Accantonamento is not null)
+            {
+                return await GetAccantonamentoStatus(conto);
+            }
             DateOnly today = DateOnly.FromDateTime(DateTime.Today);
             IReadOnlyList<Movimento> currentMovements = await movimentoRepository.GetByContoThrough(conto.Id, today);
             var evaluated = new List<(Movimento Movement, decimal Amount)>();
@@ -105,6 +113,33 @@ namespace Finance.Api.Application
             return new ContoStatus(currentBalance, null, null, cycleIndicators, PreviousPeriodBalance: previousBalance);
         }
 
+        private async Task<ContoStatus> GetAccantonamentoStatus(Conto conto)
+        {
+            FondoAccantonamento fondo = conto.Accantonamento!;
+            DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+            if (today < fondo.SnapshotDate)
+            {
+                return new ContoStatus(0m, null, null);
+            }
+            var evaluated = new List<(Movimento Movement, decimal Amount)>();
+            foreach (Movimento movement in (await movimentoRepository.GetByContoThrough(conto.Id, today))
+                .Where(item => item.IsConfirmed && item.Date > fondo.SnapshotDate))
+            {
+                FormulaEvaluationResult result = await formulaEvaluator.Evaluate(movement.Formula, movement.Date);
+                if (result.Error is not null)
+                {
+                    throw new FormulaEvaluationException(movement, new InvalidOperationException(result.Error));
+                }
+                evaluated.Add((movement, result.Value!.Value));
+            }
+            var configuration = new AccantonamentoConfiguration(fondo.SnapshotDate, fondo.InitialBalance, fondo.InitialExpected,
+                fondo.DayOfMonth, [.. fondo.Quote.Select(item => new QuotaAccantonamento(item.ValidFrom, item.Amount))]);
+            AccantonamentoIndicators indicators = AccantonamentoCalculator.Calculate(configuration, today, evaluated);
+            DateOnly previousEnd = new DateOnly(today.Year, today.Month, 1).AddDays(-1);
+            decimal? previous = previousEnd < fondo.SnapshotDate ? null : AccantonamentoCalculator.Calculate(configuration, previousEnd, evaluated).ActualBalance;
+            return new ContoStatus(indicators.ActualBalance, null, null, PreviousPeriodBalance: previous, Accantonamento: indicators);
+        }
+
         private static decimal GetPreviousPeriodBalance(Conto conto, DateOnly today, CycleIndicators? cycle, RevolvingIndicators? revolving,
             IReadOnlyList<(Movimento Movement, decimal Amount)> movements)
         {
@@ -153,6 +188,10 @@ namespace Finance.Api.Application
 
             if (initialBalance is not null)
             {
+                if ((await contoRepository.GetById(id))?.Accantonamento is not null)
+                {
+                    throw new ArgumentException("Modificare il saldo iniziale tramite la fotografia del fondo di accantonamento.");
+                }
                 ValidateAmount(initialBalance.Value, nameof(initialBalance));
             }
 

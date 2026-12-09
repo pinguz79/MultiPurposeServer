@@ -6,5 +6,6 @@ namespace Finance.Api.Application
         decimal? FirstNegativeBalance,
         CycleIndicators? CycleIndicators = null,
         RevolvingIndicators? RevolvingIndicators = null,
-        decimal? PreviousPeriodBalance = null);
+        decimal? PreviousPeriodBalance = null,
+        AccantonamentoIndicators? Accantonamento = null);
 }

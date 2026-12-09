@@ -2,6 +2,9 @@
 
 ## 1. Scopo
 
+Estensione implementata localmente, in attesa di rilascio e collaudo operativo: [Accantonamenti](Accantonamenti.md), fondi separati dalla
+liquidità disponibile, con saldo reale, quote mensili variabili nel tempo e scostamento dal previsto maturato.
+
 Estensione approvata, non ancora implementata: [Finanziamenti](Finanziamenti.md), entità autonome dai Conti per
 capitale residuo stimato e rate contrattuali residue, con riallineamenti verificati.
 

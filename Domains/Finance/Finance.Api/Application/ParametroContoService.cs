@@ -22,6 +22,10 @@ namespace Finance.Api.Application
         {
             Conto conto = await GetConto(contoName);
             string normalizedName = ContoService.NormalizeName(name);
+            if (conto.Accantonamento is not null && string.Equals(normalizedName, "ChiusuraCiclo", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("Un fondo di accantonamento non può avere un ciclo di fatturazione.");
+            }
 
             return await repository.NameExists(conto.Id, normalizedName)
                 ? throw new DuplicateNameException(normalizedName)
