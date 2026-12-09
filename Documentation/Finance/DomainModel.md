@@ -324,8 +324,10 @@ Il Movimento ha un riferimento opzionale al gruppo e appartiene al massimo a un 
 La decisione del 2 ottobre 2026 sostituisce le coppie `CorrelazioneMovimento`: tutti i membri
 sono correlati, senza distinzione diretto/indiretto. Con meno di due membri il gruppo viene rimosso.
 La conferma consolida atomicamente tutti i membri, anche futuri, e scioglie il gruppo.
-La modifica iniziale viene salvata prima della proposta facoltativa di modifica degli altri membri;
-la seconda fase è selettiva, personalizzabile per membro e atomica. L'eliminazione è selettiva
+La decisione del 4 dicembre 2026 sostituisce il precedente salvataggio in due fasi: prima di qualsiasi
+scrittura si sceglie se modificare solo il movimento selezionato, estendere la modifica agli altri membri
+oppure annullare. La proposta è selettiva e personalizzabile per membro; il salvataggio finale è atomico.
+L'eliminazione è selettiva
 e atomica e mantiene il gruppo dei superstiti quando sono almeno due.
 Specifica completa e stato implementativo: [Trasferimenti e gruppi](Trasferimenti.md).
 
@@ -587,7 +589,7 @@ PianificazioneId = null
 
 Il Movimento persiste lo stato `IsConfirmed`: una Formula costante non implica che sia confermato.
 Il precedente consolidamento globale automatico all'avvio è stato sostituito dalla conferma selettiva.
-Le GET rimangono di sola lettura. Con l'estensione [Trasferimenti](Trasferimenti.md), ancora da implementare,
+Le GET rimangono di sola lettura. Con l'estensione [Trasferimenti](Trasferimenti.md), implementata nelle API,
 la conferma di un membro include tutti i membri del gruppo, anche futuri: valutazione prima delle scritture,
 congelamento valori, rimozione dei collegamenti alle Pianificazioni e scioglimento del gruppo, atomicamente.
 
@@ -599,6 +601,15 @@ Il consolidamento non rende il Movimento immutabile e non impedisce successive o
 
 ## 8. Pianificazioni e impact analysis
 
+Revisione del 4 dicembre 2026: il flusso approvato di modifica/eliminazione da un movimento è
+descritto in [Trasferimenti](Trasferimenti.md#occorrenze-pianificate---approvazione-del-4-dicembre-2026).
+Le scelte di ambito e l'anteprima precedono ogni scrittura; la conferma finale applica atomicamente
+movimento iniziale, correlati e occorrenze selezionate, preservando i confermati negli interventi di serie.
+Il modello distingue gruppo e pianificazione, ma non identifica ancora la coppia di occorrenze
+fra serie correlate. Le API attuali coprono gruppi e creazione/consultazione/eliminazione di serie,
+non ancora la modifica o ripianificazione da un'occorrenza. I paragrafi seguenti descrivono il
+modello previsto, non una funzionalità di rigenerazione già disponibile.
+
 Una Pianificazione gestisce i Movimenti ad essa collegati finché il relativo legame operativo rimane attivo.
 
 La modifica di una proprietà della Pianificazione deve propagarsi esclusivamente alla proprietà corrispondente dei Movimenti gestiti e non deve sovrascrivere indiscriminatamente gli altri dati. Se il valore corrente non coincide più con quello atteso secondo i parametri precedenti, la sovrascrittura richiede conferma esplicita.
@@ -607,9 +618,11 @@ Gli override manuali devono essere preservati quando non sono direttamente coinv
 
 Le correlazioni fra Pianificazioni estendono progressivamente l'impact analysis: inizialmente vengono segnalati soltanto i correlati diretti; se l'utente modifica anche uno di essi, vengono analizzati i suoi correlati diretti. Una modifica non viene propagata automaticamente e gli elementi già esaminati non vengono riproposti durante la stessa operazione.
 
-Nel quarto vertical slice vengono implementate soltanto creazione e consultazione necessarie alla generazione
-iniziale. Modifica, eliminazione, rigenerazione, gestione delle modifiche manuali e impact analysis fra Voci
-ricorrenti, Pianificazioni e Movimenti costituiscono un'evoluzione separata. Le dipendenze verso le Voci ricorrenti
+Il quarto vertical slice ha introdotto creazione e consultazione necessarie alla generazione iniziale.
+Al 4 dicembre 2026 esiste anche l'eliminazione della Pianificazione, con opzione di eliminazione dei Movimenti
+collegati; non comprende ancora i nuovi ambiti selettivi e l'anteprima approvati. Modifica, ripianificazione,
+rigenerazione, gestione delle modifiche manuali e impact analysis fra Voci ricorrenti, Pianificazioni e Movimenti
+costituiscono un'evoluzione separata. Le dipendenze verso le Voci ricorrenti
 verranno ricavate dalle Formule senza introdurre preventivamente una foreign key verso una singola Voce.
 
 ## 9. Telepass

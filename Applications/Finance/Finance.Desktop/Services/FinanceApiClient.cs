@@ -175,6 +175,38 @@ namespace Finance.Desktop.Services
             }
         }
 
+        public async Task<GruppoMovimenti> GetGruppoMovimenti(Guid id)
+        {
+            using HttpResponseMessage response = await _client.GetAsync($"Finance/BackEnd/GruppoMovimenti/{id}");
+            return response.IsSuccessStatusCode
+                ? await response.Content.ReadFromJsonAsync<GruppoMovimenti>() ?? throw new InvalidOperationException("Gruppo non disponibile.")
+                : throw await CreateException(response);
+        }
+
+        public async Task UpdateGruppoMovimenti(Guid id, IReadOnlyList<MovimentoGroupChange> items, bool confirm)
+        {
+            using HttpResponseMessage response = await SendMovementRequest(() => new HttpRequestMessage(HttpMethod.Patch, $"Finance/BackEnd/GruppoMovimenti/{id}")
+            {
+                Content = JsonContent.Create(new { Items = items, Confirm = confirm }),
+            });
+            if (!response.IsSuccessStatusCode)
+            {
+                throw await CreateException(response);
+            }
+        }
+
+        public async Task DeleteGruppoMovimenti(Guid id, IReadOnlyList<Guid> ids)
+        {
+            using HttpResponseMessage response = await SendMovementRequest(() => new HttpRequestMessage(HttpMethod.Delete, $"Finance/BackEnd/GruppoMovimenti/{id}")
+            {
+                Content = JsonContent.Create(new { Ids = ids }),
+            });
+            if (!response.IsSuccessStatusCode)
+            {
+                throw await CreateException(response);
+            }
+        }
+
         public async Task<ContoMovimenti> GetMovimenti(string contoName, int month, int year)
         {
             string route = $"Finance/FrontEnd/Conto/{Uri.EscapeDataString(contoName)}/Movimento/List?month={month}&year={year}";

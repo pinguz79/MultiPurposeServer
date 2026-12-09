@@ -1,4 +1,5 @@
 using Finance.Desktop.Models;
+using Finance.Desktop.Presentation;
 using Finance.Desktop.Services;
 
 namespace Finance.Desktop
@@ -162,10 +163,9 @@ namespace Finance.Desktop
             {
                 await Run(() => _client.ConfirmMovimenti([movement.Id]));
             }
-            else if (action == "delete"
-                && MessageBox.Show(this, $"Eliminare '{movement.Description}' del {movement.Date:dd/MM/yy}? La pianificazione non verrà eliminata.", "Conferma eliminazione", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+            else if (action == "delete")
             {
-                await Run(() => _client.DeleteMovimento(movement.Id));
+                await Run(() => MovimentoDeletion.Delete(this, _client, movement));
             }
         }
 

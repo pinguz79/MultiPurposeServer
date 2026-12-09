@@ -12,12 +12,16 @@ namespace Finance.Desktop
         private readonly MovimentoEdit? _movement;
         private bool _amountChanged;
         private bool _busy;
+        private readonly bool _previewOnly;
 
-        public MovimentoDialog(FinanceApiClient client, Conto conto, MovimentoEdit? movement = null)
+        public SaveMovimento? Result { get; private set; }
+
+        public MovimentoDialog(FinanceApiClient client, Conto conto, MovimentoEdit? movement = null, bool previewOnly = false)
         {
             _client = client;
             _conto = conto;
             _movement = movement;
+            _previewOnly = previewOnly;
             InitializeComponent();
             contoInput.DisplayMember = nameof(Conto.DisplayName);
             contoInput.Items.Add(conto);
@@ -31,6 +35,12 @@ namespace Finance.Desktop
             confirmedCheck.Checked = movement?.IsConfirmed ?? dateInput.Value.Date <= DateTime.Today;
             formulaLabel.Text = movement is null ? string.Empty : $"Formula: {movement.Formula}";
             _amountChanged = false;
+            if (previewOnly)
+            {
+                contoInput.Enabled = false;
+                confirmedCheck.Enabled = false;
+                saveButton.Text = "Applica all'anteprima";
+            }
         }
 
         protected override async void OnLoad(EventArgs e)
@@ -125,8 +135,24 @@ namespace Finance.Desktop
                 string? category = (categoryInput.SelectedItem as Categoria)?.Name;
                 Conto selectedAccount = (Conto)contoInput.SelectedItem!;
                 // La PATCH riceve il segno del conto originale: il server lo adatta una sola volta.
-                await _client.SaveMovimento(_movement?.Id, new SaveMovimento(selectedAccount.Name, DateOnly.FromDateTime(dateInput.Value), descriptionInput.Text.Trim(), formula,
-                    confirmedCheck.Checked, string.IsNullOrEmpty(category) ? null : category));
+                var request = new SaveMovimento(selectedAccount.Name, DateOnly.FromDateTime(dateInput.Value), descriptionInput.Text.Trim(), formula,
+                    confirmedCheck.Checked, string.IsNullOrEmpty(category) ? null : category);
+                if (_previewOnly)
+                {
+                    Result = request;
+                }
+                else if (_movement?.GruppoMovimentiId is not null)
+                {
+                    using var dialog = new MovimentoGroupDialog(_client, _movement, request);
+                    if (dialog.ShowDialog(this) != DialogResult.OK)
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    await _client.SaveMovimento(_movement?.Id, request);
+                }
                 _busy = false;
                 DialogResult = DialogResult.OK;
                 Close();

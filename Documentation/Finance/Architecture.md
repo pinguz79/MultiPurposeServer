@@ -13,12 +13,16 @@ il desktop e i contratti server non sono modificati da questa estrazione inizial
 La specifica [Trasferimenti e gruppi di movimenti](Trasferimenti.md) introduce un gruppo opzionale
 per Movimento al posto delle correlazioni fra coppie precedentemente progettate. Restano invariate
 le correlazioni fra Pianificazioni. Creazione del trasferimento, conferma del gruppo, aggiornamenti
-selezionati dei correlati e cancellazione selettiva usano confini atomici distinti orchestrati dal
-Controller tramite Shared.Persistence, senza operazioni annidate. La modifica iniziale precede
-la proposta sui correlati ed è già committata quando il client presenta la seconda fase.
+selezionati dei correlati e cancellazione selettiva usano confini atomici orchestrati dal
+Controller tramite Shared.Persistence, senza operazioni annidate. La revisione approvata il
+4 dicembre 2026 sostituisce il precedente flusso in due fasi: proposta e scelta A/B/C precedono
+ogni scrittura; la modifica iniziale e tutti i correlati selezionati vengono applicati insieme.
+Le API di gruppo e la UI assistita sono implementate localmente. L'estensione alle
+occorrenze pianificate richiede preview di impatto e un nuovo comando atomico con ambito esplicito;
+confermati e serie non selezionate restano invariati. Dettagli e limiti attuali in Trasferimenti.
 La conferma include membri futuri, preserva le date, congela i valori e rimuove gruppo e collegamenti
 operativi alle Pianificazioni. Le GET non effettuano scritture. Route e DTO sono descritti nella
-specifica Trasferimenti; GUI e distribuzione restano da eseguire.
+specifica Trasferimenti; la GUI di modifica assistita richiede il rilascio coordinato del nuovo server.
 
 ## 1. Scopo
 

@@ -1,6 +1,7 @@
 using Finance.Api.Application;
 using Finance.Contracts.Requests;
 using Finance.Contracts.Responses;
+using Finance.DataModel.Models;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,7 +20,15 @@ namespace Finance.Api.Controllers.BackEnd
         {
             try
             {
-                return Ok(new GruppoMovimentiDto(await service.ResolveGroup(id)));
+                var result = new GruppoMovimentiDto(await service.ResolveGroup(id));
+                var items = new List<MovimentoConfigurationDto>();
+                foreach (MovimentoConfigurationDto item in result.Items)
+                {
+                    IReadOnlyList<MovimentoConfigurationDto> evaluated = await movimenti.GetForReview(false, item.ContoName, item.Date, item.Date);
+                    items.Add(evaluated.Single(movement => movement.Id == item.Id));
+                }
+                result.Items = items;
+                return Ok(result);
             }
             catch (KeyNotFoundException)
             {
@@ -37,7 +46,7 @@ namespace Finance.Api.Controllers.BackEnd
                 {
                     throw new ArgumentException("Specificare modifiche valide; per la conferma usare Movimento/Consolida.");
                 }
-                await service.ValidateSelection(id, request.Items.Select(item => item.Id).ToList());
+                await service.ValidateSelection(id, [.. request.Items.Select(item => item.Id)]);
                 foreach (UpdateMovimentoCorrelatoItem item in request.Items)
                 {
                     UpdateMovimentoRequest change = item.Changes;
@@ -59,8 +68,16 @@ namespace Finance.Api.Controllers.BackEnd
                         await movimenti.Update(item.Id, change.Date, change.Description, change.Formula, change.CategoryName, change.ClearCategory, change.Natura);
                     }
                 }
+                if (request.Confirm)
+                {
+                    await movimenti.Confirm([.. request.Items.Select(item => item.Id)]);
+                }
                 await operation.Complete();
-                return Ok(new GruppoMovimentiDto(await service.ResolveGroup(id)));
+                return request.Confirm ? NoContent() : Ok(new GruppoMovimentiDto(await service.ResolveGroup(id)));
+            }
+            catch (FormulaEvaluationException exception)
+            {
+                return UnprocessableEntity(new FormulaEvaluationErrorDto(exception));
             }
             catch (KeyNotFoundException)
             {

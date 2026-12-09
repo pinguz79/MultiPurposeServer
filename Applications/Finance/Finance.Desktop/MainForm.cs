@@ -303,11 +303,10 @@ namespace Finance.Desktop
                 }
                 else if (action == "delete")
                 {
-                    if (MessageBox.Show(this, $"Eliminare '{movement.Description}' del {movement.Date:dd/MM/yy}? La pianificazione non verrà eliminata.", "Conferma eliminazione", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    if (!await MovimentoDeletion.Delete(this, _client, movement))
                     {
                         return;
                     }
-                    await _client.DeleteMovimento(id);
                 }
                 await RefreshMovementView();
             }

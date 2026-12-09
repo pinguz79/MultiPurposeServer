@@ -127,6 +127,10 @@ I Movimenti possono appartenere a un unico gruppo di correlazione, senza distinz
 diretti e indiretti. La conferma si estende atomicamente a tutto il gruppo, anche ai membri futuri,
 conserva le date e scioglie il gruppo. Modifica ed eliminazione non si propagano automaticamente:
 richiedono scelta esplicita, anche parziale. Le modifiche proposte sono personalizzabili per membro.
+Dal 4 dicembre 2026 la scelta avviene prima del salvataggio: solo il selezionato, anche i correlati
+con anteprima, oppure annulla senza scritture. Per le occorrenze pianificate si sceglie separatamente
+l'ambito puntuale, da quella occorrenza o (per l'eliminazione) intera pianificazione; i confermati
+restano protetti dagli interventi di serie. La conferma finale è atomica, incluso il movimento iniziale.
 I superstiti di un'eliminazione conservano il gruppo se sono almeno due.
 Vedere [Trasferimenti e gruppi di movimenti](Trasferimenti.md), decisioni del 2 ottobre 2026.
 

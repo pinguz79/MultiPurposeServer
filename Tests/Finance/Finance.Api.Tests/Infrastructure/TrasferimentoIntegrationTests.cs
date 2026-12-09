@@ -147,12 +147,11 @@ namespace Finance.Api.Tests.Infrastructure
         }
 
         [Fact]
-        public async Task FailedSecondPhaseDoesNotUndoInitialEdit()
+        public async Task Update_WhenOneMemberIsInvalid_RollsBackAllChanges()
         {
             // Arrange
             await new TrasferimentoController(_service, _movimenti).Create(Request());
             List<Movimento> items = await _db.Movimenti.ToListAsync();
-            await new MovimentoController(_movimenti).Update(items[0].Id, Change("Prima modifica"));
             _evaluator.Setup(item => item.Validate("invalid")).ReturnsAsync(new FormulaValidationResult("invalid", [], ["Errore"]));
             var request = new UpdateGruppoMovimentiRequest([
                 new(items[0].Id, Change("Seconda modifica")),
@@ -163,8 +162,45 @@ namespace Finance.Api.Tests.Infrastructure
             _db.ChangeTracker.Clear();
 
             // Assert
-            (await _db.Movimenti.FindAsync(items[0].Id))!.Description.Should().Be("Prima modifica");
+            (await _db.Movimenti.FindAsync(items[0].Id))!.Description.Should().Be("Copertura");
             (await _db.Movimenti.FindAsync(items[1].Id))!.Description.Should().Be("Copertura");
+        }
+
+        [Fact]
+        public async Task Update_WhenConfirmationRequested_UpdatesThenConfirmsEntireGroup()
+        {
+            // Arrange
+            await new TrasferimentoController(_service, _movimenti).Create(Request());
+            List<Movimento> items = await _db.Movimenti.ToListAsync();
+            var request = new UpdateGruppoMovimentiRequest([new(items[0].Id, Change("Modificata"))], Confirm: true);
+
+            // Act
+            IActionResult result = await new GruppoMovimentiController(_service, _movimenti).Update(items[0].GruppoMovimentiId!.Value, request);
+
+            // Assert
+            result.Should().BeOfType<NoContentResult>();
+            _db.ChangeTracker.Clear();
+            (await _db.Movimenti.ToListAsync()).Should().OnlyContain(item => item.IsConfirmed && item.GruppoMovimentiId == null);
+            (await _db.Movimenti.FindAsync(items[0].Id))!.Description.Should().Be("Modificata");
+            (await _db.Movimenti.FindAsync(items[1].Id))!.Description.Should().Be("Copertura");
+        }
+
+        [Fact]
+        public async Task Update_WhenConfirmationFails_RollsBackEditsAndKeepsGroup()
+        {
+            // Arrange
+            await new TrasferimentoController(_service, _movimenti).Create(Request());
+            List<Movimento> items = await _db.Movimenti.ToListAsync();
+            _evaluator.Setup(item => item.Evaluate(items[1].Formula, Date)).ReturnsAsync(new FormulaEvaluationResult(null, false, "Errore"));
+            var request = new UpdateGruppoMovimentiRequest([new(items[0].Id, Change("Modificata"))], Confirm: true);
+
+            // Act
+            IActionResult result = await new GruppoMovimentiController(_service, _movimenti).Update(items[0].GruppoMovimentiId!.Value, request);
+
+            // Assert
+            result.Should().BeOfType<UnprocessableEntityObjectResult>();
+            _db.ChangeTracker.Clear();
+            (await _db.Movimenti.ToListAsync()).Should().OnlyContain(item => !item.IsConfirmed && item.GruppoMovimentiId != null && item.Description == "Copertura");
         }
 
         [Fact]
@@ -263,8 +299,11 @@ namespace Finance.Api.Tests.Infrastructure
         [Fact]
         public async Task AccountChangePreservesPlanCategoryAndOtherOccurrences()
         {
-            var plan = new Pianificazione { Id = Guid.NewGuid(), Conto = _origin,
-                Periodicita = new Periodicita { Id = Guid.NewGuid(), Intervallo = 1 }, ValidFrom = Date, ValidTo = Date.AddYears(1) };
+            var plan = new Pianificazione
+            {
+                Id = Guid.NewGuid(), Conto = _origin,
+                Periodicita = new Periodicita { Id = Guid.NewGuid(), Intervallo = 1 }, ValidFrom = Date, ValidTo = Date.AddYears(1)
+            };
             var category = new Categoria { Id = Guid.NewGuid(), Name = "Ballo", DisplayName = "Ballo" };
             Movimento first = await _movimenti.Create(_origin.Id, Date, "Spesa", "-20.00");
             Movimento second = await _movimenti.Create(_origin.Id, Date.AddMonths(1), "Spesa", "-20.00");
