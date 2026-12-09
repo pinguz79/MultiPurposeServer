@@ -41,6 +41,25 @@ confermati. Le colonne si adattano alla finestra, con scorrimento quando necessa
 
 ## Presenze e protezioni
 
+### Avvisi per atleti in esibizioni ravvicinate
+
+Dal 9 dicembre 2026 la scaletta mostra gli **Atleti** accanto alla coreografia e una colonna
+**Avvisi vicinanza**. Il controllo usa le posizioni operative, non numero scheda o blocco,
+e confronta le identità degli atleti anche fra scuole diverse. Non modifica l'ordine e non
+impedisce preparazione, conferma, avvio o votazione.
+
+La distanza è il numero di esibizioni interposte: due esibizioni consecutive hanno distanza zero.
+Il selettore **Avvisa entro N esibizioni interposte** offre 2 (default) e 3, inclusi gli estremi;
+è una scelta della finestra, non una nuova impostazione persistita. La soglia definitiva resta
+da confermare con l'operatore. Gli avvisi mostrano posizione e nome dell'altra coreografia,
+distanza e atleti comuni; tooltip e riquadro di dettaglio della riga selezionata rendono leggibili
+anche gli elenchi lunghi. Si ricalcolano dopo
+ogni spostamento o ritiro. Non presentate e squalificate non producono avvisi; la distanza
+resta riferita alle posizioni visibili della scaletta, senza ricompattamenti impliciti.
+
+Il pulsante **Ritira atleta…** permette di gestire le partecipazioni anche in modalità Gara,
+senza dover entrare nelle anagrafiche. Vedere [ritiro selettivo](ScuoleECoreografie.md#ritiro-selettivo-dalle-esibizioni).
+
 ### Presentazione approvata (23 ottobre 2026)
 
 La scheda riprende i due mockup in Assets: intestazione su due livelli con giudice unico

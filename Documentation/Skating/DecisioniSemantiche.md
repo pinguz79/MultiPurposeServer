@@ -1513,3 +1513,23 @@ La coreografia continua a rappresentare una sola scuola.
 - Almeno un voto, incluso zero o parziale: cambio bloccato, dati conservati.
 - Gara/esibizione riaperta con voti: il cambio rimane bloccato.
 - Correzione nominale della scuola: nessun cambio di identità, iscrizioni o valutazioni.
+
+## DS-053 - Vicinanza delle esibizioni e ritiro selettivo degli atleti
+
+- **Data:** 9 dicembre 2026.
+- **Stato:** punti 6 e 7 approvati da Marco sul feedback del cliente; punto 8 in attesa di chiarimento a voce.
+- **Fonte:** `problemi software.docx` e successive conferme in chat.
+
+La distanza fra esibizioni misura le esibizioni interposte. Gli atleti comuni generano un avviso,
+mai un blocco o riordino automatico. Nell'attesa di fissare la soglia, il prototipo consente
+di scegliere fra 2 e 3 esibizioni interposte, senza persistere una nuova regola di manifestazione.
+
+Il ritiro riguarda solo le coreografie selezionate dall'operatore: l'atleta resta in anagrafica,
+le partecipazioni già votate restano intatte. La modifica può ridurre gruppo a duo o duo ad assolo,
+con anteprima e conferma; non altera la gara di appartenenza. Per gli assoli resta disponibile
+Non presentata. L'eliminazione anagrafica precedente resta una funzione distinta e protetta.
+Regole operative e protezioni sono in [Scuole e coreografie](ScuoleECoreografie.md#ritiro-selettivo-dalle-esibizioni).
+
+La separazione delle gare per composizione e l'eventuale trasferimento automatico di una
+coreografia fra gare restano sospesi fino al chiarimento del punto 8. I filtri avanzati restano
+in valutazione: questa consegna non ne modifica né ne assume l'approvazione.

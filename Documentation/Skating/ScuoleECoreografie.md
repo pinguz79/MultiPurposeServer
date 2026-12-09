@@ -113,3 +113,27 @@ Uno snapshot superato richiede una nuova anteprima. Le modifiche che creerebbero
 duplicate vengono respinte atomicamente. Dopo l'avvio, anche la cancellazione guidata di un
 atleta non iscritto è bloccata. La funzione è indipendente da AdvancedDataGridView e non
 richiede migrazioni dell'archivio.
+
+## Ritiro selettivo dalle esibizioni
+
+Dal 9 dicembre 2026 **Ritira dalle esibizioni…** nell'anagrafica atleti e **Ritira atleta…**
+nella scaletta aprono una procedura distinta dall'eliminazione anagrafica. Mostra tutte le
+partecipazioni, anche con scuole diverse, senza preselezionarle. Si scelgono solo le coreografie
+da cui rimuovere l'atleta; anagrafica e partecipazioni escluse restano invariate.
+
+La procedura è disponibile anche dopo l'avvio e dopo la predisposizione della scheda voti.
+Sono protette le esibizioni con almeno un voto (anche zero o parziale), confermate, appartenenti
+a gare chiuse o con stato Non presentata/Squalificata. Il motivo è visibile accanto alla riga.
+Un assolo non può restare senza componenti: viene indicato di usare Non presentata, senza
+cancellare automaticamente né la coreografia né l'atleta.
+
+L'anteprima mostra gruppo di tre → duo, duo → assolo oppure riduzione dei componenti del gruppo.
+Il salvataggio richiede conferma esplicita, rivalida stato e snapshot delle partecipazioni
+selezionate sotto transazione, crea un backup `.before-athlete-withdrawal-<atleta>-<identificativo>.bak`
+accanto all'archivio e applica tutto oppure nulla. Un backup già creato resta conservato anche
+se l'operazione fallisce successivamente. Le coreografie duplicate risultanti sono rifiutate.
+
+Disciplina, categoria, livello, gara, giurie, ordine, numeri e blocchi restano invariati;
+le schede già distribuite non vengono rigenerate. Nessuna migrazione dell'archivio.
+Il cambio automatico di gara in base alla composizione (punto 8 del feedback) è sospeso,
+non è incluso in questa funzione. L'interfaccia lo segnala esplicitamente.

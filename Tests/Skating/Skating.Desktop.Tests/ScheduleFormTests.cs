@@ -10,6 +10,40 @@ namespace Skating.Desktop.Tests
     public sealed class ScheduleFormTests
     {
         [Fact]
+        public Task ScheduleForm_WhenAthleteRepeats_ShowsWarningsWithoutBlockingStart() => WinFormsTest.Run(() =>
+        {
+            // Arrange
+            using var archive = new ScoreFormArchive(start: false);
+            archive.Performances.ConfirmBlocks();
+            var before = archive.Performances.GetSchedule();
+
+            // Act
+            using var form = new ScheduleForm(archive.Performances, archive.Registry, archive.Choreographies, archive.Preferences);
+
+            // Assert
+            var grid = form.Controls.OfType<DataGridView>().Single();
+            grid.Rows[0].Cells["Atleti"].Value.Should().Be("Rossi Anna");
+            grid.Rows[0].Cells["Avvisi vicinanza"].Value?.ToString().Should().Contain("0 interposte").And.Contain("Rossi Anna");
+            var toolbar = form.Controls.OfType<FlowLayoutPanel>().Single();
+            toolbar.Controls.OfType<Button>().Single(button => button.Text == "Avvia manifestazione").Enabled.Should().BeTrue();
+            archive.Performances.GetSchedule().Should().BeEquivalentTo(before);
+            var directory = Environment.GetEnvironmentVariable("SKATING_PREVIEW_DIRECTORY");
+            if (!string.IsNullOrWhiteSpace(directory))
+            {
+                Directory.CreateDirectory(directory);
+                form.ShowInTaskbar = false;
+                form.Opacity = 0;
+                form.StartPosition = FormStartPosition.Manual;
+                form.Location = new Point(-30000, -30000);
+                form.Show();
+                Application.DoEvents();
+                using var bitmap = new Bitmap(form.Width, form.Height);
+                form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
+                bitmap.Save(Path.Combine(directory, "scaletta-avvisi.png"));
+            }
+        });
+
+        [Fact]
         public Task ScheduleForm_WhenOrderChanged_ShowsPositionAndDisablesConfirmation() => WinFormsTest.Run(() =>
         {
             // Arrange

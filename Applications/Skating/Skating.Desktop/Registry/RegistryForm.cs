@@ -14,6 +14,7 @@ namespace Skating.Desktop.Registry
         private RegistryRow? _editingRow;
         private readonly Func<string, bool> _confirmDelete;
         private readonly Func<AthleteDeletionPreview, bool> _confirmAthleteDeletion;
+        private readonly Button _withdraw = new() { Name = "withdrawButton", Text = "Ritira dalle esibizioni…", AutoSize = true, Enabled = false };
 
         private bool HasUnsavedChanges => _editingRow is null
             ? nameTextBox.Text.Length > 0 || lastNameTextBox.Text.Length > 0 || proCheckBox.Checked || absentCheckBox.Checked
@@ -30,6 +31,12 @@ namespace Skating.Desktop.Registry
             _confirmDelete = confirmDelete ?? (message => MessageBox.Show(this, message, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes);
             _confirmAthleteDeletion = confirmDelete is null ? ConfirmAthleteDeletion : preview => confirmDelete(AthleteDeletionDialog.Describe(preview));
             InitializeComponent();
+            if (kind == RegistryKind.Athlete)
+            {
+                footerPanel.Controls.Add(_withdraw);
+                footerPanel.Controls.SetChildIndex(_withdraw, 3);
+                _withdraw.Click += (_, _) => WithdrawAthlete();
+            }
             var header = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = 2 };
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layoutPanel.Controls.Remove(hintLabel);
@@ -268,6 +275,21 @@ namespace Skating.Desktop.Registry
         {
             editButton.Enabled = _editingRow is null && entriesGrid.CurrentRow?.DataBoundItem is RegistryRow;
             deleteButton.Enabled = editButton.Enabled && !HasUnsavedChanges;
+            _withdraw.Enabled = deleteButton.Enabled;
+        }
+
+        private void WithdrawAthlete()
+        {
+            if (!_withdraw.Enabled || entriesGrid.CurrentRow?.DataBoundItem is not RegistryRow athlete)
+            {
+                return;
+            }
+            using var dialog = new AthleteWithdrawalDialog(_store, athlete.Id);
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                RefreshRows();
+                statusLabel.Text = "Partecipazioni aggiornate; atleta conservato in anagrafica.";
+            }
         }
 
         private void DeleteButtonClick(object? sender, EventArgs e)

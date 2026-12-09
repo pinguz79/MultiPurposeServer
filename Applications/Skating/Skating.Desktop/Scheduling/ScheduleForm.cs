@@ -5,6 +5,7 @@ using Skating.Desktop.Choreographies;
 using Skating.Desktop.Common;
 using Skating.Desktop.Configuration;
 using Skating.Desktop.Races;
+using Skating.Desktop.Registry;
 using Skating.Desktop.Scoring;
 
 namespace Skating.Desktop.Scheduling
@@ -23,10 +24,12 @@ namespace Skating.Desktop.Scheduling
             SelectionMode = DataGridViewSelectionMode.FullRowSelect, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
         };
         private readonly NumericUpDown _size = new() { Minimum = 1, Maximum = 999, Value = 20, Width = 65 };
+        private readonly ComboBox _proximity = new() { Name = "proximityCombo", DropDownStyle = ComboBoxStyle.DropDownList, Width = 50 };
         private readonly Button _prepare;
         private readonly Button _confirmBlocks;
         private readonly Button _start;
         private readonly Label _status = new() { Dock = DockStyle.Bottom, Height = 42 };
+        private readonly TextBox _warningDetails = new() { Dock = DockStyle.Bottom, Height = 65, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, TabStop = false };
 
         public ScheduleForm(IPerformanceStore store, IRegistryStore registry,
             IChoreographyStore choreographies, ScorePreferencesStore preferences, IRaceStore? races = null,
@@ -70,6 +73,17 @@ namespace Skating.Desktop.Scheduling
                 dialog.ShowDialog(this);
             };
             AddAction(toolbar, "Scheda voti…", openScores);
+            AddAction(toolbar, "Ritira atleta…", () =>
+            {
+                using var dialog = new AthleteWithdrawalDialog(_registry);
+                OperatingModeAppearance.Apply(dialog, mode);
+                dialog.ShowDialog(this);
+            });
+            toolbar.Controls.Add(new Label { Text = "Avvisa entro N esibizioni interposte", AutoSize = true });
+            _proximity.Items.AddRange([2, 3]);
+            _proximity.SelectedIndex = 0;
+            _proximity.SelectedIndexChanged += (_, _) => RefreshSchedule();
+            toolbar.Controls.Add(_proximity);
             _grid.CellDoubleClick += (_, e) =>
             {
                 if (e.RowIndex < 0 || e.ColumnIndex < 0)
@@ -93,11 +107,13 @@ namespace Skating.Desktop.Scheduling
                 });
             };
             Controls.Add(_grid);
+            Controls.Add(_warningDetails);
             Controls.Add(_status);
             Controls.Add(toolbar);
             OperatingModeAppearance.Apply(this, mode);
             _size.Value = Math.Clamp(_store.GetSchedule().BlockSize, (int)_size.Minimum, (int)_size.Maximum);
             _size.ValueChanged += (_, _) => RefreshSchedule();
+            _grid.SelectionChanged += (_, _) => ShowWarnings();
             RefreshSchedule();
         }
 
@@ -120,6 +136,13 @@ namespace Skating.Desktop.Scheduling
         private Performance Selected() => _grid.CurrentRow?.Tag as Performance ?? throw new InvalidOperationException("Selezionare un'esibizione.");
 
         private bool Ask(string message) => _confirm(message);
+
+        private void ShowWarnings()
+        {
+            _warningDetails.Text = _grid.CurrentRow is DataGridViewRow row
+                ? $"Atleti: {row.Cells["Atleti"].Value}\r\n{row.Cells["Avvisi vicinanza"].Value}"
+                : string.Empty;
+        }
 
         private Button AddAction(FlowLayoutPanel toolbar, string text, Action action)
         {
@@ -151,14 +174,21 @@ namespace Skating.Desktop.Scheduling
             var categories = _registry.GetCategories().ToDictionary(entry => entry.Id, entry => entry.Name);
             var levels = _registry.GetLevels().ToDictionary(entry => entry.Id, entry => entry.Name);
             var colors = _races?.GetColors();
+            var athletes = _registry.GetAthletes().ToDictionary(item => item.Id, item => $"{item.LastName} {item.FirstName}");
+            var conflicts = ScheduleConflictCalculator.Calculate(schedule.Performances, choreographies, (int)_proximity.SelectedItem!);
             _grid.Rows.Clear();
             if (_grid.Columns.Count == 0)
             {
-                foreach (var title in new[] { "Posizione scaletta", "Numero scheda", "Blocco", "Coreografia", "Gara", "Stato blocco" })
+                foreach (var title in new[] { "Posizione scaletta", "Numero scheda", "Blocco", "Coreografia", "Gara", "Stato blocco", "Atleti", "Avvisi vicinanza" })
                 {
                     var columnIndex = _grid.Columns.Add(title, title);
                     _grid.Columns[columnIndex].SortMode = DataGridViewColumnSortMode.NotSortable;
                 }
+                _grid.Columns[6].DisplayIndex = 4;
+                _grid.Columns[0].FillWeight = _grid.Columns[1].FillWeight = _grid.Columns[2].FillWeight = 45;
+                _grid.Columns[6].FillWeight = 130;
+                _grid.Columns[7].FillWeight = 170;
+                _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             }
 
             var needsPreparation = !schedule.IsStarted && (schedule.NeedsPreparation || _size.Value != schedule.BlockSize);
@@ -167,7 +197,23 @@ namespace Skating.Desktop.Scheduling
                 var choreography = choreographies[entry.ChoreographyId];
                 var race = $"{disciplines[choreography.DisciplineId]} / {categories[choreography.CategoryId]} / {levels[choreography.LevelId]}";
                 var row = _grid.Rows[_grid.Rows.Add(entry.Order, entry.Number, entry.Block, choreography.Name,
-                    race, needsPreparation ? "Da rigenerare" : schedule.ConfirmedBlocks.Contains(entry.Block) ? "Confermato" : "Da confermare")];
+                    race, needsPreparation ? "Da rigenerare" : schedule.ConfirmedBlocks.Contains(entry.Block) ? "Confermato" : "Da confermare",
+                    string.Join(", ", choreography.AthleteIds.Select(id => athletes[id])))];
+                var warnings = conflicts.Where(item => item.FirstChoreographyId == choreography.Id || item.SecondChoreographyId == choreography.Id).Select(item =>
+                {
+                    var otherId = item.FirstChoreographyId == choreography.Id ? item.SecondChoreographyId : item.FirstChoreographyId;
+                    var position = schedule.Performances.Single(performance => performance.ChoreographyId == otherId).Order;
+                    return $"Pos. {position} — {choreographies[otherId].Name} ({item.InterposedPerformances} interposte): {string.Join(", ", item.AthleteIds.Select(id => athletes[id]))}";
+                });
+                var warning = string.Join(Environment.NewLine, warnings);
+                row.Cells["Avvisi vicinanza"].Value = warning;
+                row.Cells["Avvisi vicinanza"].ToolTipText = warning;
+                row.Cells["Atleti"].ToolTipText = row.Cells["Atleti"].Value?.ToString();
+                if (warning.Length > 0)
+                {
+                    row.Cells["Avvisi vicinanza"].Style.ForeColor = Color.Firebrick;
+                    row.Cells["Avvisi vicinanza"].Style.BackColor = Color.LightYellow;
+                }
                 row.Tag = entry;
                 if (colors is not null)
                 {
@@ -187,6 +233,7 @@ namespace Skating.Desktop.Scheduling
             _status.Text = schedule.IsStarted ? "Manifestazione avviata: gli spostamenti cambiano solo la posizione in scaletta. Numeri e blocchi delle schede restano stabili."
                 : needsPreparation ? "Blocchi da rigenerare: riordinare la scaletta, scegliere la capienza e premere Prepara blocchi. Poi confermare e avviare."
                 : "Riordinare la scaletta e preparare nuovamente i blocchi dopo gli spostamenti. Confermare i blocchi prima dell'avvio.";
+            ShowWarnings();
         }
     }
 }

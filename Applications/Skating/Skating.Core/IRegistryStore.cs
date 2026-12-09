@@ -54,6 +54,12 @@ namespace Skating.Core
         /// <summary>Verifica lo snapshot, crea un backup e applica tutti gli effetti atomicamente. Restituisce il percorso del backup.</summary>
         string DeleteAthleteWithChoreographies(AthleteDeletionPreview preview);
 
+        /// <summary>Mostra le partecipazioni ritirabili, anche a manifestazione avviata, proteggendo quelle già votate.</summary>
+        AthleteWithdrawalPreview PreviewAthleteWithdrawal(Guid id);
+
+        /// <summary>Rimuove l'atleta solo dalle coreografie selezionate, con backup e rivalidazione atomica. Conserva l'anagrafica e restituisce il percorso del backup.</summary>
+        string RemoveAthleteFromChoreographies(AthleteWithdrawalPreview preview, IReadOnlyCollection<Guid> choreographyIds);
+
         /// <summary>Elenca le discipline della manifestazione per nome.</summary>
         IReadOnlyList<Discipline> GetDisciplines();
 
