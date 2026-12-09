@@ -85,8 +85,8 @@ namespace Finance.Desktop.Tests
             // Assert
             card.ContextMenuStrip!.Items.Cast<ToolStripItem>().Select(item => item.Text)
                 .Should().Equal(tolls
-                    ? ["Apri movimenti", createCaption, "Nuovo movimento…", "Modifica / elimina movimenti…", "Trasferimento…"]
-                    : new[] { "Apri movimenti", createCaption, "Modifica / elimina movimenti…", "Trasferimento…" });
+                    ? ["Apri movimenti", createCaption, "Nuovo movimento…", "Modifica / elimina movimenti…", "Trasferimento…", "Configura accantonamento…"]
+                    : new[] { "Apri movimenti", createCaption, "Modifica / elimina movimenti…", "Trasferimento…", "Configura accantonamento…" });
             foreach (Control child in card.Controls)
             {
                 child.ContextMenuStrip.Should().BeSameAs(card.ContextMenuStrip);

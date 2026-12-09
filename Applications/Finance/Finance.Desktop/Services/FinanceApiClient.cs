@@ -39,6 +39,29 @@ namespace Finance.Desktop.Services
             }
         }
 
+        public async Task<AccantonamentoConfiguration?> GetAccantonamento(Guid contoId)
+        {
+            using HttpResponseMessage response = await _client.GetAsync($"Finance/BackEnd/Conto/{contoId}/Accantonamento");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<AccantonamentoConfiguration>()
+                ?? throw new InvalidOperationException("Configurazione del fondo vuota.") : throw await CreateException(response);
+        }
+
+        public async Task SaveAccantonamento(Guid contoId, AccantonamentoConfiguration request)
+        {
+            using HttpResponseMessage response = await SendMovementRequest(() => new HttpRequestMessage(HttpMethod.Put, $"Finance/BackEnd/Conto/{contoId}/Accantonamento")
+            {
+                Content = JsonContent.Create(request),
+            });
+            if (!response.IsSuccessStatusCode)
+            {
+                throw await CreateException(response);
+            }
+        }
+
         public async Task<IReadOnlyList<Finanziamento>> GetFinanziamenti()
         {
             using HttpResponseMessage response = await _client.GetAsync("Finance/FrontEnd/Finanziamento/List");

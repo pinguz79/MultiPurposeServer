@@ -380,9 +380,24 @@ namespace Finance.Desktop
             accountsPanel.FlowDirection = FlowDirection.LeftToRight;
             accountsPanel.WrapContents = true;
 
-            for (var index = 0; index < conti.Count; index++)
+            Conto[] ordinary = [.. conti.Where(item => !item.IsAccantonamento)];
+            for (var index = 0; index < ordinary.Length; index++)
             {
-                accountsPanel.Controls.Add(CreateContoCard(conti[index], index == 0));
+                accountsPanel.Controls.Add(CreateContoCard(ordinary[index], index == 0));
+            }
+            if (conti.Any(item => item.IsAccantonamento))
+            {
+                var heading = CreateMessageLabel("Fondi accantonati — separati dalla liquidità disponibile");
+                if (accountsPanel.Controls.Count > 0)
+                {
+                    accountsPanel.SetFlowBreak(accountsPanel.Controls[^1], true);
+                }
+                accountsPanel.Controls.Add(heading);
+                accountsPanel.SetFlowBreak(heading, true);
+                foreach (Conto fondo in conti.Where(item => item.IsAccantonamento))
+                {
+                    accountsPanel.Controls.Add(CreateContoCard(fondo, false));
+                }
             }
 
             RenderContiMenu(conti);
@@ -512,13 +527,17 @@ namespace Finance.Desktop
                     contoMenuItem.DropDownItems.Add("Nuovo &pedaggio…", null, async (_, _) => await NewPedaggio(conto));
                 }
                 contoMenuItem.DropDownItems.Add("&Gestisci movimenti…", null, async (_, _) => await ManageMovements(conto));
+                if (!conto.HasCycles && !conto.HasBillingCycle)
+                {
+                    contoMenuItem.DropDownItems.Add("Configura &accantonamento…", null, async (_, _) => await ConfigureAccantonamento(conto));
+                }
                 contiMenuItem.DropDownItems.Add(contoMenuItem);
             }
         }
 
         private Control CreateContoCard(Conto conto, bool highlighted)
         {
-            bool isCard = conto.CycleIndicators is not null || conto.RevolvingIndicators is not null;
+            bool isCard = conto.CycleIndicators is not null || conto.RevolvingIndicators is not null || conto.IsAccantonamento;
             var card = new Panel
             {
                 BackColor = Color.White,
@@ -538,7 +557,8 @@ namespace Finance.Desktop
                 Height = highlighted ? 42 : 32,
                 Text = conto.DisplayName,
             };
-            Control content = conto.RevolvingIndicators is RevolvingIndicators revolving ? CreateRevolvingIndicators(conto, revolving, highlighted)
+            Control content = conto.IsAccantonamento ? CreateAccantonamentoIndicators(conto)
+                : conto.RevolvingIndicators is RevolvingIndicators revolving ? CreateRevolvingIndicators(conto, revolving, highlighted)
                 : conto.CycleIndicators is not null ? CreateCycleIndicators(conto.CycleIndicators, highlighted, conto.PreviousPeriodBalance)
                 : CreateBalance(conto, highlighted);
 
@@ -557,10 +577,49 @@ namespace Finance.Desktop
             }
             contextMenu.Items.Add("Modifica / elimina movimenti…", null, async (_, _) => await ManageMovements(conto));
             contextMenu.Items.Add("Trasferimento…", null, async (_, _) => await NewTransfer(conto));
+            if (!conto.HasCycles && !conto.HasBillingCycle)
+            {
+                contextMenu.Items.Add("Configura accantonamento…", null, async (_, _) => await ConfigureAccantonamento(conto));
+            }
             card.ContextMenuStrip = contextMenu;
             AttachCardEvents(card, conto, card);
 
             return card;
+        }
+
+        private async Task ConfigureAccantonamento(Conto conto)
+        {
+            try
+            {
+                AccantonamentoConfiguration? configuration = await _client.GetAccantonamento(conto.Id);
+                using var dialog = new AccantonamentoDialog(_client, conto, configuration);
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                {
+                    _showingConfiguration = false;
+                    await RefreshConti();
+                }
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show(this, exception.Message, "Accantonamento", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private static Control CreateAccantonamentoIndicators(Conto conto)
+        {
+            var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, MinimumSize = new Size(360, 135) };
+            if (conto.Accantonamento is not AccantonamentoIndicators indicators)
+            {
+                panel.Controls.Add(CreateMessageLabel($"Fotografia al {conto.SnapshotDate:dd/MM/yyyy}\nSaldo reale non ancora disponibile."));
+                return panel;
+            }
+            panel.Controls.Add(CreateBalanceComparison($"Reale: {FormatCurrency(indicators.ActualBalance)}", 14F, FontStyle.Bold,
+                SystemColors.ControlText, conto.PreviousPeriodBalance));
+            panel.Controls.Add(new Label { AutoSize = true, Text = $"Previsto maturato: {FormatCurrency(indicators.ExpectedBalance)}", Margin = new Padding(0, 5, 0, 5) });
+            panel.Controls.Add(new Label { AutoSize = true, Text = $"Scostamento: {FormatCurrency(indicators.Difference)}",
+                ForeColor = indicators.Difference < 0 ? Color.Firebrick : SystemColors.ControlText });
+            panel.Controls.Add(new Label { AutoSize = true, Text = "Solo movimenti confermati fino ad oggi", Margin = new Padding(0, 8, 0, 0) });
+            return panel;
         }
 
         private static Control CreateBalance(Conto conto, bool highlighted)
@@ -812,6 +871,10 @@ namespace Finance.Desktop
 
             accountsPanel.Controls.Add(CreatePeriodSelector(timeline));
             accountsPanel.Controls.Add(CreateMovementActions(timeline.Conto));
+            if (timeline.Conto.IsAccantonamento)
+            {
+                accountsPanel.Controls.Add(CreateMessageLabel($"Proiezione: include i movimenti da confermare. Fotografia iniziale: {timeline.Conto.SnapshotDate:dd/MM/yyyy}.\nIl saldo reale del fondo è mostrato nella home."));
+            }
             accountsPanel.Controls.Add(CreateOpeningBalanceRow(timeline));
 
             DateOnly renderedPeriod = new(timeline.From.Year, timeline.From.Month, 1);
@@ -820,7 +883,7 @@ namespace Finance.Desktop
             {
                 MonthSummary summary = MovimentiTimelineCalculator.CalculateMonth(timeline, renderedPeriod, DateOnly.FromDateTime(DateTime.Today));
                 bool selectedMonth = renderedPeriod.Month == timeline.SelectedMonth && renderedPeriod.Year == timeline.SelectedYear;
-                Control section = CreateMonthSection(renderedPeriod, summary, selectedMonth);
+                Control section = CreateMonthSection(renderedPeriod, summary, selectedMonth, timeline.Conto.IsAccantonamento);
                 section.Tag = renderedPeriod;
                 AttachMovementActions(section, timeline.Conto);
                 accountsPanel.Controls.Add(section);
@@ -1056,10 +1119,10 @@ namespace Finance.Desktop
             return row;
         }
 
-        private static Control CreateMonthSection(DateOnly date, MonthSummary summary, bool selectedMonth)
+        private static Control CreateMonthSection(DateOnly date, MonthSummary summary, bool selectedMonth, bool isAccantonamento = false)
         {
             string title = date.ToDateTime(TimeOnly.MinValue).ToString("MMMM yyyy", ItalianCulture);
-            string headerText = CreateMonthHeaderText(title, summary);
+            string headerText = CreateMonthHeaderText(title, summary, isAccantonamento);
             var section = new FlowLayoutPanel
             {
                 AutoSize = true,
@@ -1111,11 +1174,11 @@ namespace Finance.Desktop
             return section;
         }
 
-        private static string CreateMonthHeaderText(string title, MonthSummary summary)
+        private static string CreateMonthHeaderText(string title, MonthSummary summary, bool isAccantonamento = false)
         {
             string result = $"{title}    Δ mese: {FormatSignedCurrency(summary.Delta)}";
             return summary.CurrentBalance is decimal currentBalance
-                ? $"{result}    Saldo attuale: {FormatCurrency(currentBalance)}"
+                ? $"{result}    {(isAccantonamento ? "Saldo previsto" : "Saldo attuale")}: {FormatCurrency(currentBalance)}"
                 : result;
         }
 

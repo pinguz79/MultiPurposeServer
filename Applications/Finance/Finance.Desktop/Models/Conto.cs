@@ -11,9 +11,12 @@ namespace Finance.Desktop.Models
         RevolvingIndicators? RevolvingIndicators = null,
         bool AbilitaPedaggi = false,
         bool HasBillingCycle = false,
-        decimal? PreviousPeriodBalance = null)
+        decimal? PreviousPeriodBalance = null,
+        bool IsAccantonamento = false,
+        DateOnly? SnapshotDate = null,
+        AccantonamentoIndicators? Accantonamento = null)
     {
         public bool HasCycles => CycleIndicators is not null || RevolvingIndicators is not null;
-        public bool UsesCycleTimeline => HasBillingCycle || HasCycles;
+        public bool UsesCycleTimeline => !IsAccantonamento && (HasBillingCycle || HasCycles);
     }
 }
